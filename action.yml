@@ -1,0 +1,164 @@
+# GrantLock GitHub Action — repository NagaYu/grantlock-action (business Phase 2a: wrapper T-2, repository T-12).
+# BUSINESS-PHASE1-DESIGN.md: §2.1 (① licence, ② select, ③ detect, ④ render, ④' org / trend), §2.3 (composite,
+# Python 3.12, R-10), §2.4 (layout, R-25), §3.5 (vendor/MANIFEST.json, R-5), §6.5–§6.10 (org inputs, R-15–R-17),
+# §7.1 (modes), §7.2 (inputs), §7.3 (exit codes, R-20), §10 (first-run defaults, R-21).
+#
+# T-2 wires the free modes (check, scan, lock-preview, evidence): wrapper/__main__.py checks vendor/ against
+# vendor/MANIFEST.json (a mismatch exits 2 and the detector is never started), then runs the vendored detector in
+# separate processes through wrapper/launcher.py. The licence modules are Phase 2b (T-3, T-4): `licence-key` is
+# accepted and not used, and only "was one given" reaches the wrapper (never the key). org / org-lock are T-5 / T-6:
+# they are declared here and the wrapper reports "provided in Phase 2b" with exit 2.
+name: 'GrantLock'
+description: 'Checks what your AI agent stack runs as — credentials, scopes, CI tokens, MCP secrets — against the record you approved'
+inputs:
+  mode:
+    description: 'check (default, free) | scan (free) | lock-preview (free) | evidence (free) | org (paid) | org-lock (paid). §7.1.'
+    required: false
+    default: 'check'
+  licence-key:
+    description: 'The licence key, from a secret. Empty = free. Read by the licence step only (Phase 2b); never passed to the detector.'
+    required: false
+    default: ''
+  sarif:
+    description: 'mode check: "true" (default) also writes the SARIF 2.1.0 of `grantlock check --format sarif`.'
+    required: false
+    default: 'true'
+  exclude-paths:
+    description: 'Glob patterns, one per line, relative to the repository root. Findings under these paths are left out of the gate and the annotations only; the verdict JSON keeps everything (I-1). The default skips directories named fixtures, __fixtures__, testdata, examples, example, samples, sample, test and tests at any depth (§10). "" = gate on every finding, like the CLI.'
+    required: false
+    default: |
+      **/fixtures/**
+      **/__fixtures__/**
+      **/testdata/**
+      **/examples/**
+      **/example/**
+      **/samples/**
+      **/sample/**
+      **/test/**
+      **/tests/**
+  g4-annotations:
+    description: 'aggregate (default): when no inventory item has an owner (no CODEOWNERS), G4 becomes one summary line instead of one annotation per binding. each: one annotation per G4 finding. §10.'
+    required: false
+    default: 'aggregate'
+  surfaces-update-g2:
+    description: 'warn (default): a G2 whose added scopes all come from this Action''s surfaces table update, on a read-all / write-all item, is marked surfaces-update and not counted by the gate (§3.3). fail: counted like any G2.'
+    required: false
+    default: 'warn'
+  fail-on:
+    description: 'Empty = the mode''s default. mode check: critical (default; critical findings outside exclude-paths and surfaces-update fail the run, §7.3). mode org: none (default, report only) | og7 | og7-subject (§6.7).'
+    required: false
+    default: ''
+  on-error:
+    description: 'warn (default): an internal wrapper error is a warning and the step exits 0. A vendor MANIFEST mismatch is never covered by this: it always exits 2 without running the detector (§7.3).'
+    required: false
+    default: 'warn'
+  on-licence-loss:
+    description: 'report (default): when the licence is lost, org falls back to a report-only check. fail: the step fails. §8.3.'
+    required: false
+    default: 'report'
+  previous-lock:
+    description: 'mode evidence: an earlier grantlock.json (path in the workspace), passed to `grantlock evidence --previous-lock` for the lock-difference summary.'
+    required: false
+    default: ''
+  repos:
+    description: 'Paid, modes org and org-lock: newline-separated "name=path" of repositories already checked out (the Action never clones or fetches). Nested paths and duplicate names are input errors (exit 2); sorted by name. §6.5.'
+    required: false
+    default: ''
+  repos-file:
+    description: 'Paid, modes org and org-lock: a file in the workspace with the same "name=path" lines. Pooled with repos. §6.5.'
+    required: false
+    default: ''
+  max-repos:
+    description: 'Paid, modes org and org-lock: at most this many repositories, by name order; the rest are recorded as over-max-repos (no source for the default). §6.5.'
+    required: false
+    default: '200'
+  org-baseline:
+    description: 'Paid, mode org: the organisation lock (grantlock.org-lock/v1). If absent, the union of each repository''s committed grantlock.json; if neither, OG5 and the inventory only. §6.4.'
+    required: false
+    default: 'grantlock-org.json'
+  org-policy:
+    description: 'Paid, mode org: the organisation policy (grantlock.org-policy/v1, for example grantlock-org.policy.json): distinct and ignore entries. Affects derived outputs only (I-3). §6.8.'
+    required: false
+    default: ''
+  org-secrets-file:
+    description: 'Paid, mode org: a file listing the organisation''s secret names (for example the output of `gh secret list --org`), used to raise name-tier identities to confirmed. §6.2.'
+    required: false
+    default: ''
+  retired-repos:
+    description: 'Paid, mode org: newline-separated names of repositories declared retired (repo-retired context label). §6.3.'
+    required: false
+    default: ''
+  previous-report:
+    description: 'Paid, mode org: the previous grantlock-org-trend.json (from an artifact or a cache) for the periodic re-measurement (P3). §6.10.'
+    required: false
+    default: ''
+  analyzed-at:
+    description: 'Paid, mode org with previous-report: YYYY-MM-DD recorded in the trend. Empty = the UTC date when the wrapper starts. Never passed to the detector (I-4). §6.10.'
+    required: false
+    default: ''
+outputs:
+  exit-code:
+    description: 'The Action''s exit code under §7.3 (0 pass, 1 gate failed, 2 input error or vendor mismatch).'
+    value: ${{ steps.run.outputs.exit-code }}
+  gate:
+    description: '"pass" or "fail" (empty when the gate could not be evaluated).'
+    value: ${{ steps.run.outputs.gate }}
+  surfaces:
+    description: 'The surfaces table this Action version is pinned to (surfaces@YYYY-MM, §4.3), from vendor/MANIFEST.json.'
+    value: ${{ steps.run.outputs.surfaces }}
+  licence-state:
+    description: 'The licence state of this run (grantlock-licence.json, grantlock.licence-state/v1; I-2). Phase 2b.'
+    value: ${{ steps.run.outputs.licence-state }}
+  inventory-path:
+    description: 'Path of the inventory JSON (`grantlock scan`; byte-identical to the public CLI, I-1).'
+    value: ${{ steps.run.outputs.inventory-path }}
+  findings-path:
+    description: 'mode check with a lock: path of the findings JSON (`grantlock check --format json`; I-1).'
+    value: ${{ steps.run.outputs.findings-path }}
+  sarif-path:
+    description: 'mode check with a lock and sarif "true": path of the SARIF 2.1.0 file (I-1).'
+    value: ${{ steps.run.outputs.sarif-path }}
+  lock-preview-path:
+    description: 'mode lock-preview, and mode check without a lock (first run, §10): path of the drafted grantlock.json. Never written into the working tree.'
+    value: ${{ steps.run.outputs.lock-preview-path }}
+  evidence-dir:
+    description: 'mode evidence: directory of the evidence pack (JSON and Markdown; I-1).'
+    value: ${{ steps.run.outputs.evidence-dir }}
+  org-graph-path:
+    description: 'Paid, mode org: path of the grantlock.org-graph/v1 file (§6.6).'
+    value: ${{ steps.run.outputs.org-graph-path }}
+  org-lock-path:
+    description: 'Paid, mode org-lock: path of the drafted grantlock.org-lock/v1 file (§6.4).'
+    value: ${{ steps.run.outputs.org-lock-path }}
+  org-trend-path:
+    description: 'Paid, mode org with previous-report: path of the grantlock.org-trend/v1 file (§6.10).'
+    value: ${{ steps.run.outputs.org-trend-path }}
+runs:
+  using: 'composite'
+  steps:
+    - id: py
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: '3.12'
+        update-environment: false
+    - id: init
+      shell: bash
+      run: |
+        work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/grantlock.XXXXXXXX")"
+        echo "work=$work" >> "$GITHUB_OUTPUT"
+    - id: run
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        GL_MODE: ${{ inputs.mode }}
+        GL_SARIF: ${{ inputs.sarif }}
+        GL_EXCLUDE_PATHS: ${{ inputs.exclude-paths }}
+        GL_G4_ANNOTATIONS: ${{ inputs.g4-annotations }}
+        GL_SURFACES_UPDATE_G2: ${{ inputs.surfaces-update-g2 }}
+        GL_FAIL_ON: ${{ inputs.fail-on }}
+        GL_ON_ERROR: ${{ inputs.on-error }}
+        GL_ON_LICENCE_LOSS: ${{ inputs.on-licence-loss }}
+        GL_PREVIOUS_LOCK: ${{ inputs.previous-lock }}
+        GL_LICENCE_KEY_GIVEN: ${{ inputs.licence-key != '' }}
+      run: |
+        "${{ steps.py.outputs.python-path }}" -E -s -B -X utf8 -m wrapper run --work "${{ steps.init.outputs.work }}"

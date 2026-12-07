@@ -1,0 +1,994 @@
+{
+  "baseline": {
+    "commit": "f454046bced6c6026dfe3b5c9f794b822aa38707",
+    "grantlock_tree": "058b1bafec598115f14059b582d96d02ed83d64b",
+    "note": "public v1; GATE 2 FAIL (holdout v2), fix round 2 applied, not re-gated",
+    "repo": "NagaYu/grantlock"
+  },
+  "exceptions": [
+    {
+      "baseline_blobs": {
+        "grantlock/model.py": "38616038410d0a2fa324870fefe80c20c3060119",
+        "grantlock/parsers/gha.py": "1149fe909076618231b1bad2bf300450f23e2c82"
+      },
+      "blobs": {
+        "grantlock/model.py": "a2bf4a6c491b6d6639b169e56ff39a71b46bf872",
+        "grantlock/parsers/gha.py": "406d1ceb815510bd4ece323f7882289c8d4bcccd"
+      },
+      "id": "E-1",
+      "paths": [
+        "grantlock/model.py",
+        "grantlock/parsers/gha.py"
+      ],
+      "reason": "BUSINESS-GATE0 C5 (GHA permission keys 13 -> 17); DECISIONS D-054"
+    },
+    {
+      "baseline_blobs": {
+        "grantlock/__init__.py": "00a4cecb741348942664aeec7a5f1b4016a002d6"
+      },
+      "blobs": {
+        "grantlock/__init__.py": "d4178174f49934f63bc7d5a0ce8e6c2b973a4d95"
+      },
+      "id": "E-2",
+      "paths": [
+        "grantlock/__init__.py"
+      ],
+      "reason": "BUSINESS-PHASE1-DESIGN R-4 as changed at ratification (__version__ 0.1.0 -> 0.2.0); DECISIONS D-060"
+    },
+    {
+      "baseline_blobs": {
+        "grantlock/schemas.py": "504b90e4d97d7c441d23b026dfb0a2b678a4fdb1"
+      },
+      "blobs": {
+        "grantlock/schemas.py": "7d3f146d90a62e700421cc03b84dfadcfd7d2f30"
+      },
+      "id": "E-3",
+      "paths": [
+        "grantlock/schemas.py"
+      ],
+      "reason": "BUSINESS-PHASE2-1 U-3 (jsonschema 4.17.3 cannot resolve nested $ref under urn: $id; the five $id become https://example.invalid/grantlock/schema/<type>/1.0); DECISIONS D-061"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 822,
+      "git_blob": "4086497c494bb42850bc89fdc68c458abeb0c606",
+      "path": "LICENSE",
+      "sha256": "56b851c79e0a362ea4461731d81f0d456cd5f521cbe5fd98750342391fb561c2",
+      "source": "NagaYu/grantlock@f454046bced6c6026dfe3b5c9f794b822aa38707:LICENSE"
+    },
+    {
+      "bytes": 2057,
+      "git_blob": "5c6e0650bc4bf53806420d7ef5f881ecd2bd77ea",
+      "path": "attr/__init__.py",
+      "sha256": "7ce608bedd5e192a90adee2e092dec256299d26c00b82f140faa9b6b9392f7f5",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 11309,
+      "git_blob": "8d78fa19abe1a529af98889eb40017c32d5b62a2",
+      "path": "attr/__init__.pyi",
+      "sha256": "219933223bed6d1a8358690304817d75dd761600dadfbf4962adc61e754ebc54",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 4117,
+      "git_blob": "09bab491f83ef4d15129f34b5f5a9e69bb34d63c",
+      "path": "attr/_cmp.py",
+      "sha256": "dcd9f54e3c659546225ff9c9a159c4917a0393484cd4360a8f90c4ec665ee22d",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 368,
+      "git_blob": "cc7893b04520afa719b1412c7646c3c1b39bf94b",
+      "path": "attr/_cmp.pyi",
+      "sha256": "53efd153f5193b23d4110cd713a44c61041c8e4651636e704c7f7db0dd2cecc3",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 2829,
+      "git_blob": "bc68ed9eaf9853bcc6065e7691209a787bf2eccc",
+      "path": "attr/_compat.py",
+      "sha256": "c7483b88450e9c15490bbdb3c850a06f578aab2c52fbb7f62c69cdc99febf79b",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 843,
+      "git_blob": "4b257726fb1e8b95583ecc3eee8d153336dc4089",
+      "path": "attr/_config.py",
+      "sha256": "746ab7c51e9f819105e9406dfcbd13f9e507201e22e37911987d0fdbcb09570f",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 16479,
+      "git_blob": "1adb50021373d9c09fcb9db0641bbc03248d54a3",
+      "path": "attr/_funcs.py",
+      "sha256": "231e481134dfcf9174d45fb5d8c17f0921689889f687c6faec4555cf6802b411",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 104141,
+      "git_blob": "d24d9ba98575c3c4beb3186ca0335d2175663c7f",
+      "path": "attr/_make.py",
+      "sha256": "351243192f2cca0da1dd835f9553682b61704770a9752671c7c33a95a7309630",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 26274,
+      "git_blob": "4ccd0da2446dc126ce936b054581a527e247cabc",
+      "path": "attr/_next_gen.py",
+      "sha256": "050b42525cf08368161d3617050beb118067cc152b0ef3b9eeed0fcba5023e17",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 469,
+      "git_blob": "ca7b71e906a28f88726bbd342fdfe636af0281e7",
+      "path": "attr/_typing_compat.pyi",
+      "sha256": "5c33f9e13527f992a10fad9339079b9b3af0172a268540a8191a5c95be9a9510",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 2222,
+      "git_blob": "27f18884ad4d7a42f338e31a8ea19bc5d19999cd",
+      "path": "attr/_version_info.py",
+      "sha256": "c3847e1580b734afe43241945899583f87150251fd1d1682fae9b77dc8d89073",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 209,
+      "git_blob": "45ced086337783c4b73b26cd17d2c1c260e24029",
+      "path": "attr/_version_info.pyi",
+      "sha256": "c7f3372f75ae07baff50b5c05a3c7de7db9d290e072c1f25fa1b1cd450c636f9",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 3861,
+      "git_blob": "0a79deef04282fb33a42f6aca59563d49e70d4cb",
+      "path": "attr/converters.py",
+      "sha256": "1a50de3b33de4c581e0412db8fd1b9ec4cf994093af2e85200b45827f7b17bce",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 643,
+      "git_blob": "12bd0c4f17bdc60fb8904598af0a3d56d5874a9e",
+      "path": "attr/converters.pyi",
+      "sha256": "a2b5366df7fe56341ada4303caf9cc415ef7a094f6591c90bb0e19475ca6d5b1",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1977,
+      "git_blob": "3b7abb8154108aa1d0ae52fa9ee8e489f05b5563",
+      "path": "attr/exceptions.py",
+      "sha256": "1d116ae22c9b9afefe0dc670ca397a3357ae33661e2552bf845c6e6811809e02",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 539,
+      "git_blob": "f2680118b404db8f5227d04d27e8439331341c4d",
+      "path": "attr/exceptions.pyi",
+      "sha256": "cd9abc6c2527280cbd983b41130e366613e1014207a1329e7434089c90fcf373",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1795,
+      "git_blob": "689b1705a60ff110d6077bab996f8b4588e55b82",
+      "path": "attr/filters.py",
+      "sha256": "64188a58ba774742df099b2aed7d75a67f565fc36c952db05cce23b272ce19cf",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 208,
+      "git_blob": "974abdcdb51152393d9c9e460c21aa025c45880c",
+      "path": "attr/filters.pyi",
+      "sha256": "dc9e411be753c65b41935ffe46e351507aefdaabb5bfcbf868334043bfe689f0",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "attr/py.typed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1617,
+      "git_blob": "78b08398a6713fc5fa827c2dc853e0d05de743c4",
+      "path": "attr/setters.py",
+      "sha256": "e7e75c4fadc640adf938d1334a07d70a46c1ee93e4691faabf5e669b83d54b34",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 584,
+      "git_blob": "73abf36e7d5b0f5f56e7fddeee716824c1c60d58",
+      "path": "attr/setters.pyi",
+      "sha256": "367564685535041e0907c13826e5f2af34d482fb4ca63f29df005d258eee8b1e",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 21458,
+      "git_blob": "837e003b6c2e5ce485d0b1cd19bfa398f18a8d18",
+      "path": "attr/validators.py",
+      "sha256": "d419d8193b98bd2b9c1842388eef913cd26d795cc6d1995f5a92625a84851d0f",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 4082,
+      "git_blob": "36a7e800c237f46755ddfca306f8d867a7f493db",
+      "path": "attr/validators.pyi",
+      "sha256": "7ed996de6e0a277a507085c08fe05e8d3ec163865faab0b51bee56ed7be83ddb",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1109,
+      "git_blob": "2bd6453d255e19b973f19b128596a8b6dd65b2c3",
+      "path": "attrs/LICENSE",
+      "sha256": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1183,
+      "git_blob": "dc1ce4b974ea1b3971ced44e3e112e897cf29b0a",
+      "path": "attrs/__init__.py",
+      "sha256": "47168064dc1888487e7dcbc72d936943f0d62a78bbdccfe3c443c47ed8aad597",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 9416,
+      "git_blob": "6364bac4ea29f860934803e5f3ba741812c6dfd1",
+      "path": "attrs/__init__.pyi",
+      "sha256": "da057bf60f54c49a69192338f2101927a87f3076fbd1d66824bdf564d25e6582",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 76,
+      "git_blob": "7821f6c02cca81277d1ecc87b6bdafad886d8b70",
+      "path": "attrs/converters.py",
+      "sha256": "f244258eb5707d24d1bbc20dc0493c488d1e1abce659fb6c4fbaccd04ab2a213",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 76,
+      "git_blob": "3323f9d2112c54b203763d45b455bd5abbe020f6",
+      "path": "attrs/exceptions.py",
+      "sha256": "0020829a0d7dfaf0c56833d8f6f165d7df523d709030dfdb10db380c02e3ce6b",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 73,
+      "git_blob": "3080f48398e5ed8d3428ca3efeb7500633b0cb0f",
+      "path": "attrs/filters.py",
+      "sha256": "54e50c66e83db8453a754b80d1d1758c89d42b43cbddf2e03f45414b977e0831",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "attrs/py.typed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 73,
+      "git_blob": "f3d73bb793dd49c138950961f41943bb26c57fde",
+      "path": "attrs/setters.py",
+      "sha256": "78bd5889d6105774f687dfd2608652651d4501c1c66f54ee093cb41342efd925",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 76,
+      "git_blob": "037e124f29f32d37c1642d159bf828de44f7c349",
+      "path": "attrs/validators.py",
+      "sha256": "c5ccbac03e53b5391d086d5fe1759ba1c3d23b47da06393921f5497cfe92523d",
+      "source": "attrs-25.4.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1174,
+      "git_blob": "d4178174f49934f63bc7d5a0ce8e6c2b973a4d95",
+      "path": "grantlock/__init__.py",
+      "sha256": "ccc4154b543159421469a52f17e9f33a69df7108f5ea509470a96672f9ae1030",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/__init__.py"
+    },
+    {
+      "bytes": 48,
+      "git_blob": "eb53e2f31b2f703ad32ef64b8a41faa3e7d18e08",
+      "path": "grantlock/__main__.py",
+      "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/__main__.py"
+    },
+    {
+      "bytes": 1963,
+      "git_blob": "93e7234973056ca3062b239f921d942e7d0a7897",
+      "path": "grantlock/check.py",
+      "sha256": "3a4530452cc7967974f7649c852047d701341901db39cd51fad93f149eb328c6",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/check.py"
+    },
+    {
+      "bytes": 5761,
+      "git_blob": "c3e9b661ef5780aa62debbe6b3f2e8847d0dc063",
+      "path": "grantlock/cli.py",
+      "sha256": "f4c319d83b763c297af79c150b8d6fdb624d6609a7c5691c20fa24bd3c02cd2a",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/cli.py"
+    },
+    {
+      "bytes": 11208,
+      "git_blob": "3c1f205a2db87732c3d7e4004d664258218c5e07",
+      "path": "grantlock/diff.py",
+      "sha256": "6d55c89f6353b936a404d44342c17679338413ceefbc3fb301d254a2f072ffcb",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/diff.py"
+    },
+    {
+      "bytes": 7977,
+      "git_blob": "992c821f5ed54b97fe8afae0f51ce1a00167a7ad",
+      "path": "grantlock/evidence.py",
+      "sha256": "3f86af1bc6e3dd32a78ca6917311c87814410e8544f9569b2634e8801ca00a70",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/evidence.py"
+    },
+    {
+      "bytes": 5186,
+      "git_blob": "b4e51fad8287e0a012c135f3c9fdba46ed16a3e4",
+      "path": "grantlock/inventory.py",
+      "sha256": "9a88cae75b3686a1b10fbf22fe0f189a9111ab8fdcfcecbe01a9846cca3d945b",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/inventory.py"
+    },
+    {
+      "bytes": 2320,
+      "git_blob": "7a13c5a138169b5ec21597aa58b10601c08983ad",
+      "path": "grantlock/lockfile.py",
+      "sha256": "29a1a4c99e79139e646fc4084ecc402d213c0797f11a00f1bedcf5ae913ed6f3",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/lockfile.py"
+    },
+    {
+      "bytes": 24047,
+      "git_blob": "a2bf4a6c491b6d6639b169e56ff39a71b46bf872",
+      "path": "grantlock/model.py",
+      "sha256": "b03706e54d179ca8b37bb30f33cce3700cf05d3be649c6b7bb3732df1c421fdc",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/model.py"
+    },
+    {
+      "bytes": 3231,
+      "git_blob": "77d4990b1885e6bb6b6fab353880225dc31d261f",
+      "path": "grantlock/owners.py",
+      "sha256": "670491d67d5ffef63856e7bae1acbc2e2bdecb145ecacdce973f991ab4cf5950",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/owners.py"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "grantlock/parsers/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/__init__.py"
+    },
+    {
+      "bytes": 3784,
+      "git_blob": "cdd854e5922c728fde0bb2990f463b033642db33",
+      "path": "grantlock/parsers/common.py",
+      "sha256": "7275d3d4a5f782f48e0dc05ea264b860a932569c4e7c46a169acb30761ae24ef",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/common.py"
+    },
+    {
+      "bytes": 10084,
+      "git_blob": "b7a7bb8a99a2e8ed39f6e94d15eef37c9528e31a",
+      "path": "grantlock/parsers/compose.py",
+      "sha256": "18ffaea8b346724b9eed7a057d3c2838e89d2d37ec292a86bbbeca561e1c0987",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/compose.py"
+    },
+    {
+      "bytes": 4044,
+      "git_blob": "fc03b4364f9ce80706752ee6192ab3aa265f6d9e",
+      "path": "grantlock/parsers/dotenv.py",
+      "sha256": "0211198ba10afdca2c03b255f63424af6bf027da5362a71187c1320ea745a1c4",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/dotenv.py"
+    },
+    {
+      "bytes": 15792,
+      "git_blob": "406d1ceb815510bd4ece323f7882289c8d4bcccd",
+      "path": "grantlock/parsers/gha.py",
+      "sha256": "fdea8d2553b044132834b1652ad00224f5ceabee25f18566d49f2127af8f747c",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/gha.py"
+    },
+    {
+      "bytes": 19867,
+      "git_blob": "79c3ae6ab07cfd3c83d79032661071927f84fa94",
+      "path": "grantlock/parsers/k8s.py",
+      "sha256": "1904dfddfff129cbb5043fd877bfe67b356bad21296c3f203e5e204877cad438",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/k8s.py"
+    },
+    {
+      "bytes": 13920,
+      "git_blob": "6dca3a59f76c3a653971aa278eab713a0d9809c9",
+      "path": "grantlock/parsers/mcp.py",
+      "sha256": "eb6e660446375343f608381dc8eba527643989adcf89981eac33381f4cc817b8",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/mcp.py"
+    },
+    {
+      "bytes": 30001,
+      "git_blob": "6d0640f093fa2d02804818912380d87e77e8223a",
+      "path": "grantlock/parsers/terraform.py",
+      "sha256": "36d392b3a442478071947c62e8a7e0971abc6b7b02a867b316f317806a7367a3",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/terraform.py"
+    },
+    {
+      "bytes": 3729,
+      "git_blob": "8ca7fb3c165af301dda1ab9c2f6cc0776e34fb3a",
+      "path": "grantlock/policy.py",
+      "sha256": "1ee8c26290f83fee9e3327179d4c740b927ab9db2d8a059f79edcb4ea66705d3",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/policy.py"
+    },
+    {
+      "bytes": 3000,
+      "git_blob": "9cc1bc430413638aac6353417188ca49226e8ea9",
+      "path": "grantlock/sarif.py",
+      "sha256": "e0b0fd5eee6f275b1f494d030e96e60ad58af31697dd2d86962c7522c9f4b7dd",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/sarif.py"
+    },
+    {
+      "bytes": 18748,
+      "git_blob": "7d3f146d90a62e700421cc03b84dfadcfd7d2f30",
+      "path": "grantlock/schemas.py",
+      "sha256": "57cbbb04d34bbc80274f4e597842e45900e9d46297483d23985d4c7cb06b0c76",
+      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/schemas.py"
+    },
+    {
+      "bytes": 1057,
+      "git_blob": "af9cfbdb134f42e5205ecbad597421d778826481",
+      "path": "jsonschema/COPYING",
+      "sha256": "4f92a015a13c4d1a040bef018aa13430b4f1bc73b41b16bb846c346766de7439",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 2187,
+      "git_blob": "6628fc7eb9943f357b9bbc27b8e6a47c03a87d32",
+      "path": "jsonschema/__init__.py",
+      "sha256": "1517490d737cf80164f858f5a9c95c910b1935e19007ffebfd0b8c8ed468cdee",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 40,
+      "git_blob": "fdc21e230637107aea2900c54c10ba837c9b8f85",
+      "path": "jsonschema/__main__.py",
+      "sha256": "49fcf564d7a88329a3fca671aba25763717a3bfd6fdbcb0b222b24bac89f439b",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 14575,
+      "git_blob": "5ec97977ad310c9ed7e7eb8dcd4c474ba925d439",
+      "path": "jsonschema/_format.py",
+      "sha256": "3fb823119cd66b5754d300eedcd6f21b570d5ba76b3378b8e786bfeec244f136",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 10549,
+      "git_blob": "cc5e3f44c199d1f0350b8a26e80b210e3619d32b",
+      "path": "jsonschema/_legacy_validators.py",
+      "sha256": "d0a0dcdd7d204f3b96e76351409d76dd95bf2012dc203b016951557cca3fbcd6",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 5425,
+      "git_blob": "5b543f71bb576eb4a169e8441152ef3c4e37c0f9",
+      "path": "jsonschema/_types.py",
+      "sha256": "6202a48f37fdee9291b22b9ce5137bea324f182a6674c1c996170e5568c25bbf",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 10429,
+      "git_blob": "418348ce1ccc03f9c7fd00edd0eb035cd67de469",
+      "path": "jsonschema/_utils.py",
+      "sha256": "0f7a111934a4ea596c64315d0c0550581122eb6532ff849655b8cf886f4f25cb",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 15956,
+      "git_blob": "8542a879c8238e62be9673bf46bb869eb1af5374",
+      "path": "jsonschema/_validators.py",
+      "sha256": "e07d132360485e1989ae6177882d55cca831c2109f886ade25f05606d3f6d076",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 8518,
+      "git_blob": "f93b5c5a085b0a21c288e7ba8e7ceea48169e7f1",
+      "path": "jsonschema/cli.py",
+      "sha256": "0c985642ce97e67b2659f52aae74a398077383949b7778a07111a0b872401105",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 11336,
+      "git_blob": "87db3df3a6dde1bbc0aae1128ca21f365e774666",
+      "path": "jsonschema/exceptions.py",
+      "sha256": "6ac67c9f03f0b9094c0974dbed9b728b53aec64a9188f9f12bd4eec220ea191a",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 7295,
+      "git_blob": "5f52166faf6424e318079cb1df55c1f4fa65494f",
+      "path": "jsonschema/protocols.py",
+      "sha256": "cdf8fe466736aec3484231081679ccb079581284beae9ae70474c6e6982f0b2d",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 1785,
+      "git_blob": "2248a0c80bbfc51b67863f848f60466f135cdb2b",
+      "path": "jsonschema/schemas/draft2019-09.json",
+      "sha256": "7b761b3e121f0a0ca1ea2a0b8e2cc856bcf801604b8268d71bacaa202bc0c13b",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 2452,
+      "git_blob": "d5e2d31c3c88e61f4c204cb6616887bba7e105dd",
+      "path": "jsonschema/schemas/draft2020-12.json",
+      "sha256": "41da76f5afb7ce062d248f762463a92f7ca47e4e0f905b224ba6afeef91ded0f",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 2600,
+      "git_blob": "8b26b1f89f9852e4f69f466dd7d718b21ba5b989",
+      "path": "jsonschema/schemas/draft3.json",
+      "sha256": "2cf75f64436fb5be374a2eaa27ab8b7e1fd651c9b46daea6c67b02fd64e2458b",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 4357,
+      "git_blob": "bcbb84743e3838fab7cbec5f0a5bcbafcfc99136",
+      "path": "jsonschema/schemas/draft4.json",
+      "sha256": "e1489d0b4755f02793302591d3fcb8f07b6893a82a94f24895f8e4edf11b82e2",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 4437,
+      "git_blob": "a0d2bf7896c2619ae657cd3b3266660156021706",
+      "path": "jsonschema/schemas/draft6.json",
+      "sha256": "c29dfce9f54835c3a06c03b3c5d5ec0eda77706568f9c4df7cfbc7566a51006d",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 4819,
+      "git_blob": "746cde9690134529bdcde889f72c7ad5259f24ad",
+      "path": "jsonschema/schemas/draft7.json",
+      "sha256": "3d5392088261606c559b603f385329c9f1ab45b5d667eb990687453b055d405e",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 1860,
+      "git_blob": "24a1cc4f4f54b5a556de93c2799853b31e78e512",
+      "path": "jsonschema/schemas/vocabularies/draft2019-09/applicator",
+      "sha256": "6895100e99726fbb107058512bbec3ecfd4b24e8fd2facee3e505ee72b0d4c31",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 517,
+      "git_blob": "f6752a8efbeb74a7b7b2e74cbb272c422a975363",
+      "path": "jsonschema/schemas/vocabularies/draft2019-09/content",
+      "sha256": "9b7d4f55a4e2fdb02c430068fdffabc732addce238da3f1df2690249c3353274",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 1531,
+      "git_blob": "eb708a56044146bb7903fd59159725a0c693aefe",
+      "path": "jsonschema/schemas/vocabularies/draft2019-09/core",
+      "sha256": "b5a2c4957f6495d0a5081f0409ebe8a14e4139acb203fc748471f8ede2af5b2c",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 892,
+      "git_blob": "da04cff6d346f26bfe5bd21b636609fecd583628",
+      "path": "jsonschema/schemas/vocabularies/draft2019-09/meta-data",
+      "sha256": "d47e2445dd6a82271a298d83cc6c6cb8d4ae1e15e0dc56becd37a163ecf01286",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 2834,
+      "git_blob": "9f59677b30c238f07a358c0c8ee72c3b710dc24d",
+      "path": "jsonschema/schemas/vocabularies/draft2019-09/validation",
+      "sha256": "1e526c1d335a734805fc82cf5798c12b960ad7da2517c66cda5a1b09359c3c1c",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 1659,
+      "git_blob": "ca69923096f3a2e4fe5eb8152a92d87d146cf021",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/applicator",
+      "sha256": "c4a6e4147b91fef7fea6dc058cb1bf93402f7414b76578a8b16aaf1dad6aacef",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 519,
+      "git_blob": "2f6e056a9ac2399582eaf05985a26acf9161f213",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/content",
+      "sha256": "08343747764e4a5814262793cf4d652057a7913863c5950d43297e8e1fdac5b6",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 1564,
+      "git_blob": "dfc092d9646e1ea89e4d771bfcf2a4ca87eeac75",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/core",
+      "sha256": "c2d12a8e4dd11d336dfc83a3f663aa4c69f0b49b3beb094ffeb25b5316f4803d",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 403,
+      "git_blob": "09bbfdda972ca77cd26e290d70ab59db4bbe8a27",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/format",
+      "sha256": "50ebbfe790611a849b8cc400a09c1d0e0fb6ab5c0d43a0f22201fd3625056bf4",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 448,
+      "git_blob": "51ef7ea118c34e8ac3da66c973bae02b9e8325d8",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/format-annotation",
+      "sha256": "abc775adfefd89d22358170d9bf93f4ebd2349563bbbedd60f02bef7c812bcc0",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 445,
+      "git_blob": "5e73fd7571e504990f7a055da960056f07dcdb19",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/format-assertion",
+      "sha256": "c52242b9a1bb786b26c3e82c7add428c31f9c96e575dce99e56ea5feaa6da20c",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 892,
+      "git_blob": "05cbc22afde5ebe6ba84957ca412277bde1e4b08",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/meta-data",
+      "sha256": "8f76d6e14f41b9b92ef933b708cdc5144c8b5268651ad11918485fb1754f1c76",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 506,
+      "git_blob": "5f62a3ffa20be07dc813d6b8a154fa8451d0dc61",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/unevaluated",
+      "sha256": "2dbfbcb73994b670b0976492adee1fffb46c21682784d2f5a4ca561f9e2d0cb4",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 2834,
+      "git_blob": "606b87ba2ec213d63b9e2035a6acc4edcb4b8357",
+      "path": "jsonschema/schemas/vocabularies/draft2020-12/validation",
+      "sha256": "7010a31e541f32d2be721e2de348df75c9b36876a3ed304877fc0abda1d37a58",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 38150,
+      "git_blob": "66e803ea2d0bf32395744d00ccd5e4c5e71e59ff",
+      "path": "jsonschema/validators.py",
+      "sha256": "cf07dd6a2405bc7f99f44a041fe1bf061f21090cce8ab260ebefc01684fcfe8c",
+      "source": "jsonschema-4.17.3-py3-none-any.whl"
+    },
+    {
+      "bytes": 1060,
+      "git_blob": "8a32be2449868be7d42d9f37301ac07a9357bb6c",
+      "path": "pyrsistent/LICENSE.mit",
+      "sha256": "3fd3d3d1ab9c733ee453fbf3bbbaa845440d0d8c20d7b5a039d2e46a2ed7fc01",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1479,
+      "git_blob": "be299658f3fedf265fe737e05e88e9e888183d58",
+      "path": "pyrsistent/__init__.py",
+      "sha256": "d5c38d2c20f36f20e867f75e7a4f048bf8aa38b238a0db1e44f2c5df3be61280",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 7188,
+      "git_blob": "5909f7991a9afad56fc93e675e2b88ddab454afd",
+      "path": "pyrsistent/__init__.pyi",
+      "sha256": "c6b9727aac244501f1b125d9128211fcf9624014ab322132f13a6ec91a5ede66",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 18540,
+      "git_blob": "48446e51680debad4c20630a3734fd7167cc9058",
+      "path": "pyrsistent/_checked_types.py",
+      "sha256": "fe406764b1f815d4b28445865c3914efdef896e8fe0bf9891e219531f094cd7a",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 11963,
+      "git_blob": "508dd2f799e79c9290566268fc347ccb2d43320e",
+      "path": "pyrsistent/_field_common.py",
+      "sha256": "801ccba50d1da8623850aed8f840fa876d25e839f4424044caba86c1b5ff856b",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 3469,
+      "git_blob": "b44bfc5735b27abb6be913a98f0a4b1392b0595f",
+      "path": "pyrsistent/_helpers.py",
+      "sha256": "434f2d65e68333578ac71da321bd4109400905fde15a78b7282d430ad079c864",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 3287,
+      "git_blob": "d23deca7742375556f2680030afd2c4d136cd4ed",
+      "path": "pyrsistent/_immutable.py",
+      "sha256": "3e48ef82171b0755cd5e06a6e47f96f6e11a1297d9af511cdaffeaccad440faa",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 6813,
+      "git_blob": "50001f1919e62ceb95fced5747c1fc3af24c873b",
+      "path": "pyrsistent/_pbag.py",
+      "sha256": "d04de2b4a12cbf6dd87428658b0658bec014a576377d87a0706ad26a40ac6f63",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 9702,
+      "git_blob": "fd31a95d63a281b6e5624121f790b08ecaee8be1",
+      "path": "pyrsistent/_pclass.py",
+      "sha256": "da6ab3e7b3a377b06947b9c92eb6cccf7e60e35e295bf75d9c811fdf13d344ae",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 12284,
+      "git_blob": "0f25936af7a564abd4fdf460cdcedd486227193e",
+      "path": "pyrsistent/_pdeque.py",
+      "sha256": "7c1bb1c24b735b68805d400b213d63efe73078497be56a143ed1ba2e11d20bb7",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 8384,
+      "git_blob": "322e15d649f41611b43f22273ae74adb2870e7d5",
+      "path": "pyrsistent/_plist.py",
+      "sha256": "e7a1c6cc61e058efc3ae40a5375b6932968790d7f2965323fbbf3ff908f1f904",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 19193,
+      "git_blob": "0d82c4386a77ac49b7af892c5e40664b9ee9ab31",
+      "path": "pyrsistent/_pmap.py",
+      "sha256": "d23daf7258ca8a22494a367797fae06d3d0d292d1e1adad849edcf6987ff9e3a",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 7032,
+      "git_blob": "1ee8198a1a3a3acbcd946e6e9783df8e856c7e98",
+      "path": "pyrsistent/_precord.py",
+      "sha256": "73c3537237520dd957482a78d27a0cb0b2be671f2c3c05a5f1d59f6ccbb2cdd0",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 5776,
+      "git_blob": "6247607db5755abec5cfc87ecc7e0a8f06754feb",
+      "path": "pyrsistent/_pset.py",
+      "sha256": "dfe366c0e48e3e19825bdb3fefba609f9edf017babbb802ec6e85c5843dbc41a",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 22785,
+      "git_blob": "51d8a227ba60a952d99f436af36fe6a7fbbfc679",
+      "path": "pyrsistent/_pvector.py",
+      "sha256": "5f469b1a44b2923900bb662f945d43bf50f4e25a3c0b5c9a49213d9cd982b5ac",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 3425,
+      "git_blob": "0bf2cb144905dd69d70e511482869c72519f3f32",
+      "path": "pyrsistent/_toolz.py",
+      "sha256": "d772d3b2b666fe07ead47de866ac697b3f8fe4f422d6cdf685435798eecd3649",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 3965,
+      "git_blob": "6ef747f07e641cf96494c1b858869cfd2ac489b1",
+      "path": "pyrsistent/_transformations.py",
+      "sha256": "1262fa6a0a8ea14d5652e544df935ce07b81ff86cf6dc27d0f86e32523190a66",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "pyrsistent/py.typed",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1885,
+      "git_blob": "c97f9db520e177459cd65dce04f3ec7fff593265",
+      "path": "pyrsistent/typing.py",
+      "sha256": "17b68ac48d7cee858f096d9e144746dd8d7b241e7ef584513e12fbce6784c55b",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 10416,
+      "git_blob": "801dc70cc15b944d0a41e516dcf5f27087ea379b",
+      "path": "pyrsistent/typing.pyi",
+      "sha256": "6b237fc1b003fde81d9d5c99fd07615fea894febf1f8074790aae90ba66478b0",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl"
+    },
+    {
+      "bytes": 1101,
+      "git_blob": "2f1b8e15e5627d92f0521605c9870bc8e5505cb4",
+      "path": "yaml/LICENSE",
+      "sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 12311,
+      "git_blob": "d58f0891737def7f38e5d86dde2dbf9be0c13dce",
+      "path": "yaml/__init__.py",
+      "sha256": "b19dfcc333d6a75dfd73073901164507252f271b41d3b5f7d85510033a0547a7",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 4883,
+      "git_blob": "6d15cb40e3b4198819c91c6f8d8b32807fcf53b2",
+      "path": "yaml/composer.py",
+      "sha256": "fcaa37d16afa783594794a5ab94193dcb720f503c19ce3d59539c8311189f453",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 28639,
+      "git_blob": "619acd3070a4845c653fcf22a626e05158035bc2",
+      "path": "yaml/constructor.py",
+      "sha256": "90d8247da78b524c10618fd0e857f54f3d97570fe91b5c5513d024ef3faf88b0",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 3851,
+      "git_blob": "0c21345879b298bb8668201bebe7d289586b17f9",
+      "path": "yaml/cyaml.py",
+      "sha256": "e99ac01bd7c062f7557b614aff0d21997a06ed962ca185306a91bc0a20bbd87d",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 2837,
+      "git_blob": "6aadba551f3836b02f4752277f4b3027073defad",
+      "path": "yaml/dumper.py",
+      "sha256": "3cb72d66563064ba7b5e679477046ebf89d8399d940670c8532f3e94a7cb17ea",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 43006,
+      "git_blob": "a664d011162af69184df2f8e59ab7feec818f7c7",
+      "path": "yaml/emitter.py",
+      "sha256": "8e086d694ede170837d5b1b407b45979aff6f40762f422a65eafd08e04290a44",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 2533,
+      "git_blob": "b796b4dc519512c4825ff539a2e6aa20f4d370d0",
+      "path": "yaml/error.py",
+      "sha256": "021f73fada072546c4f63f8cf18a7181244ce4280b09cc15cc980b2d1176171a",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 2445,
+      "git_blob": "f79ad389cb6c9517e391dcd25534866bc9ccd36a",
+      "path": "yaml/events.py",
+      "sha256": "e74fd392c810884e2ea7e94aa3f57e9c1cbeb402319083d0c58e6a0e1282787c",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 2061,
+      "git_blob": "e90c11224c38e559cdf0cb205f0692ebd4fb8681",
+      "path": "yaml/loader.py",
+      "sha256": "5156becc8aa6905482218abf3e04869b835226db4763645fff3438fdbd5f1cdd",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 1440,
+      "git_blob": "c4f070c41e1fb1bc01af27d69329e92dded38908",
+      "path": "yaml/nodes.py",
+      "sha256": "80f28d8fca4a09d87677882bde021820d9cf39a3b11a12405226211919cf13ce",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 25495,
+      "git_blob": "13a5995d292045d0f865a99abf692bd35dc87814",
+      "path": "yaml/parser.py",
+      "sha256": "8a55a9e6fbe0a07146cef3990c8b45a068c3e83e369e1959ad9ca30306b4a09a",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 6794,
+      "git_blob": "774b0219b5932a0ee1c27e637371de5ba8d9cb16",
+      "path": "yaml/reader.py",
+      "sha256": "d1d9b38ab3a20c6e17a38d519ee412ecaf6b918df18c78956ac7c330d4ea08dc",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 14190,
+      "git_blob": "808ca06dfbd60c9a23eb079151b74a82ef688749",
+      "path": "yaml/representer.py",
+      "sha256": "22e58ff9c016f6c1ca1274b4802a926bcf78935060e1c813c5a0f021c6d143e6",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 9004,
+      "git_blob": "3522bdaaf6358110b608f4e6503b9d314c82d887",
+      "path": "yaml/resolver.py",
+      "sha256": "f4bf9561f9b89961f1503d558385fbae30d12bfed565de9bf76c33abb63620a6",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 51279,
+      "git_blob": "de925b07f1eaec33c9c305a8a69f9eb7ac5983c5",
+      "path": "yaml/scanner.py",
+      "sha256": "60433788b652690c17710460da5d91e0c753d3318fd85f5e1e42862a71f25906",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 4165,
+      "git_blob": "fe911e67ae7a739abb491fbbc6834b9c37bbda4b",
+      "path": "yaml/serializer.py",
+      "sha256": "0a1b85826854d35863e31808f0668abfabdf33606e8f06bd8bb7761401e3edc0",
+      "source": "PyYAML 6.0.3 wheel"
+    },
+    {
+      "bytes": 2573,
+      "git_blob": "4d0b48a394ac8c019b401516a12f688df361cf90",
+      "path": "yaml/tokens.py",
+      "sha256": "953408cd2570f0c83dc2fe39f7e4e388e41eeb05738aa69196a5f6ffcf6ba79e",
+      "source": "PyYAML 6.0.3 wheel"
+    }
+  ],
+  "public_release": {
+    "commit": "f275b239efcbb331148aec75e4fa1036c03d5f2c",
+    "grantlock_tree": "aa805d3dab798e9beed8940a391a85a048fa4cd5",
+    "repo": "NagaYu/grantlock",
+    "state": "released",
+    "tag": "v0.2.0"
+  },
+  "schema": "grantlock.vendor-manifest/v1",
+  "source": {
+    "commit": "c4926499ccd36cb61a50305cf1a521c13e40fa85",
+    "commit_state": "committed",
+    "grantlock_tree": "aa805d3dab798e9beed8940a391a85a048fa4cd5",
+    "repo": "GrantLock (development, local)"
+  },
+  "surfaces": "2026-12",
+  "third_party": [
+    {
+      "dirs": [
+        "yaml/"
+      ],
+      "files": 18,
+      "licence": "MIT",
+      "name": "PyYAML",
+      "same_as_flagparity_build": true,
+      "source": "pyyaml-6.0.3 wheel install, pure-Python modules and licence file checked against its RECORD; no C extension (_yaml), so yaml.__with_libyaml__ is False",
+      "version": "6.0.3"
+    },
+    {
+      "dirs": [
+        "jsonschema/"
+      ],
+      "files": 32,
+      "licence": "MIT",
+      "licence_file": "jsonschema/COPYING",
+      "name": "jsonschema",
+      "note": "the last series before referencing / rpds-py (Rust); tests/ and benchmarks/ are not vendored",
+      "source": "jsonschema-4.17.3-py3-none-any.whl from PyPI (sha256 a870ad254da1a8ca84b6a2905cac29d265f805acc57af304784962a2aa6508f6); files checked against its RECORD",
+      "version": "4.17.3"
+    },
+    {
+      "dirs": [
+        "attr/",
+        "attrs/"
+      ],
+      "files": 32,
+      "licence": "MIT",
+      "licence_file": "attrs/LICENSE",
+      "name": "attrs",
+      "note": "jsonschema 4.17.3 requires attrs>=17.4.0",
+      "source": "attrs-25.4.0-py3-none-any.whl from PyPI (sha256 adcf7e2a1fb3b36ac48d97835bb6d8ade15b8dcce26aba8bf1d14847b57a3373); files checked against its RECORD",
+      "version": "25.4.0"
+    },
+    {
+      "dirs": [
+        "pyrsistent/"
+      ],
+      "files": 20,
+      "licence": "MIT",
+      "licence_file": "pyrsistent/LICENSE.mit",
+      "name": "pyrsistent",
+      "note": "jsonschema 4.17.3 requires pyrsistent>=0.14.0 (not 0.17.0-0.17.2); the pure-Python wheel has no pvectorc, so pyrsistent uses its Python PVector; _pyrsistent_version.py is not imported and not vendored",
+      "source": "pyrsistent-0.20.0-py3-none-any.whl from PyPI (sha256 c55acc4733aad6560a7f5f818466631f07efc001fd023f34a6c203f8b6df0f0b); files checked against its RECORD",
+      "version": "0.20.0"
+    }
+  ],
+  "vendor_license": {
+    "commit": "f454046bced6c6026dfe3b5c9f794b822aa38707",
+    "git_blob": "4086497c494bb42850bc89fdc68c458abeb0c606",
+    "note": "record copy of the public repository's LICENSE; the free Action's terms are EULA.md (T-8a)",
+    "path": "LICENSE",
+    "repo": "NagaYu/grantlock"
+  }
+}
