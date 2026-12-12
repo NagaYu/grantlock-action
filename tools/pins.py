@@ -15,11 +15,14 @@ BASELINE_COMMIT = "f454046bced6c6026dfe3b5c9f794b822aa38707"
 BASELINE_GRANTLOCK_TREE = "058b1bafec598115f14059b582d96d02ed83d64b"
 BASELINE_NOTE = "public v1; GATE 2 FAIL (holdout v2), fix round 2 applied, not re-gated"
 
-# The exception commit's grantlock/ = baseline + E-1 + E-2 (T-0 report §5.3) + E-3 (D-061, BUSINESS-PHASE2-1 §7).
-# Before E-3 the tree was d7b5aea1170c3ccf6cc0b447d995f2447dc0c40f.
-SOURCE_GRANTLOCK_TREE = "aa805d3dab798e9beed8940a391a85a048fa4cd5"
+# The exception commit's grantlock/ = baseline + E-1 + E-2 (T-0 report §5.3) + E-3 (D-061, BUSINESS-PHASE2-1 §7)
+# + E-4 (0.3.0, D-076). Before E-3 the tree was d7b5aea1170c3ccf6cc0b447d995f2447dc0c40f; after E-3 (v0.2.0) it was
+# aa805d3dab798e9beed8940a391a85a048fa4cd5.
+SOURCE_GRANTLOCK_TREE = "bc49101996b492dc3865c2a535c0918c9ae735d5"
 GRANTLOCK_FILES = 21
 
+# The exceptions apply in order (D-076): each one's baseline_blobs are the blobs as the previous exceptions left them
+# (for a file no earlier exception touched, the baseline tree's blob). A file may appear in several exceptions.
 EXCEPTIONS = (
     {"id": "E-1",
      "paths": ["grantlock/model.py", "grantlock/parsers/gha.py"],
@@ -39,6 +42,28 @@ EXCEPTIONS = (
      "blobs": {"grantlock/schemas.py": "7d3f146d90a62e700421cc03b84dfadcfd7d2f30"},
      "reason": "BUSINESS-PHASE2-1 U-3 (jsonschema 4.17.3 cannot resolve nested $ref under urn: $id; the five "
                "$id become https://example.invalid/grantlock/schema/<type>/1.0); DECISIONS D-061"},
+    {"id": "E-4",
+     "paths": ["grantlock/__init__.py", "grantlock/model.py", "grantlock/parsers/common.py",
+               "grantlock/parsers/compose.py", "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py",
+               "grantlock/parsers/mcp.py", "grantlock/parsers/terraform.py"],
+     "baseline_blobs": {"grantlock/__init__.py": "d4178174f49934f63bc7d5a0ce8e6c2b973a4d95",
+                        "grantlock/model.py": "a2bf4a6c491b6d6639b169e56ff39a71b46bf872",
+                        "grantlock/parsers/common.py": "cdd854e5922c728fde0bb2990f463b033642db33",
+                        "grantlock/parsers/compose.py": "b7a7bb8a99a2e8ed39f6e94d15eef37c9528e31a",
+                        "grantlock/parsers/gha.py": "406d1ceb815510bd4ece323f7882289c8d4bcccd",
+                        "grantlock/parsers/k8s.py": "79c3ae6ab07cfd3c83d79032661071927f84fa94",
+                        "grantlock/parsers/mcp.py": "6dca3a59f76c3a653971aa278eab713a0d9809c9",
+                        "grantlock/parsers/terraform.py": "6d0640f093fa2d02804818912380d87e77e8223a"},
+     "blobs": {"grantlock/__init__.py": "fcaa862174bd248c6e68e653962c63fd7d0c6241",
+               "grantlock/model.py": "7290876d4fef3b18bb54a59424919f0b61c312de",
+               "grantlock/parsers/common.py": "c5a0a0e3f054813ed9997c577cdac00a84763e26",
+               "grantlock/parsers/compose.py": "4b2b767cc987ec6b38ddfab54275e8c89eca17c1",
+               "grantlock/parsers/gha.py": "81e1d01c68c69270d29528124c32f20261aa74cd",
+               "grantlock/parsers/k8s.py": "136ca0ab8826594b8ab70e7469e9a58ccef8a194",
+               "grantlock/parsers/mcp.py": "089e1230d2fd40164bbe527a0a8decf0d3dd2ba4",
+               "grantlock/parsers/terraform.py": "875996f665d956e3eb13d12288897c610b4bd3c5"},
+     "reason": "release 0.3.0: fix round 3 (DECISIONS D-062 to D-065) and fix round 4 (D-069 to D-072), the detector "
+               "scored on sealed holdout v4 (8c79212, D-075), plus __version__ 0.2.0 -> 0.3.0; DECISIONS D-076"},
 )
 
 SURFACES = "2026-12"
@@ -46,7 +71,8 @@ SURFACES = "2026-12"
 # The exception commit as published in the public repository (T-13, 2026-12-05; P-2). Its grantlock/ is the source
 # tree above; build_vendor.py checks both values against the public clone before writing MANIFEST public_release.
 # None before the first publication.
-PUBLIC_RELEASE = {"commit": "f275b239efcbb331148aec75e4fa1036c03d5f2c", "tag": "v0.2.0"}
+# 0.3.0 (2026-12-12, D-076): v0.2.0 was {"commit": "f275b239efcbb331148aec75e4fa1036c03d5f2c", "tag": "v0.2.0"}.
+PUBLIC_RELEASE = {"commit": "2194ab70b3cf0c1b31ae75c4a72680bafaf89e6e", "tag": "v0.3.0"}
 
 # vendor/LICENSE: the public repository's LICENSE (record copy), read from the local clone's object database.
 PUBLIC_LICENSE_COMMIT = BASELINE_COMMIT

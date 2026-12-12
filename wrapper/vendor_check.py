@@ -14,7 +14,8 @@ It fails when
   - vendor/ holds any file that MANIFEST does not list (MANIFEST.json aside). This includes __pycache__/ and *.pyc:
     Python reads a matching .pyc even under -B, so a planted one would run in place of the checked source;
   - vendor/grantlock/ does not recompute to source.grantlock_tree, or an exception's recorded blob is not the
-    vendored file's blob (MANIFEST's own records must agree with each other);
+    vendored file's blob (MANIFEST's own records must agree with each other; the exceptions apply in order, so for a
+    file in several of them the last one's blob counts and each later one starts from the earlier one's);
   - surfaces is not a "YYYY-MM" string.
 Check 2 (the vendored detector is the exception commit's tree and differs from the public baseline only in the
 exception files) needs git and the development repository: tools/verify_source.py.
@@ -128,10 +129,20 @@ def check(vendor_dir):
     if got_tree != want_tree:
         errors.append("vendor/grantlock/ recomputes to tree %s, MANIFEST source.grantlock_tree %s"
                       % (got_tree, want_tree))
+    # the exceptions apply in order: a file in several of them must start each from the blob the previous one
+    # recorded, and the vendored file must be the last one's blob
+    final = {}
     for exc in manifest.get("exceptions") or []:
-        for path, sha in sorted(((exc or {}).get("blobs") or {}).items()):
-            if blobs.get(path) != sha:
-                errors.append("%s: %s is blob %s, MANIFEST records %s" % (exc.get("id"), path, blobs.get(path), sha))
+        exc = exc or {}
+        for path, before in sorted((exc.get("baseline_blobs") or {}).items()):
+            if path in final and final[path][1] != before:
+                errors.append("%s: %s starts from blob %s, but %s records %s"
+                              % (exc.get("id"), path, before, final[path][0], final[path][1]))
+        for path, sha in sorted((exc.get("blobs") or {}).items()):
+            final[path] = (exc.get("id"), sha)
+    for path, (eid, sha) in sorted(final.items()):
+        if blobs.get(path) != sha:
+            errors.append("%s: %s is blob %s, MANIFEST records %s" % (eid, path, blobs.get(path), sha))
     if not isinstance(manifest.get("surfaces"), str) or not re.fullmatch(r"\d{4}-\d{2}", manifest["surfaces"]):
         errors.append("MANIFEST surfaces is not YYYY-MM: %r" % (manifest.get("surfaces"),))
     return errors

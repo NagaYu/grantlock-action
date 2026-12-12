@@ -13,7 +13,9 @@ The free Action runs every check on one repository, gates CI on new critical cha
 evidence pack. It reads only the checked-out files and makes no network request of its own.
 
 Disclosure: GrantLock failed its sealed GATE 2 (holdout v2: 5 of 16 clean cases had false positives against a 5%
-limit; recall was within the bar). The rule behind them was narrowed; no new sealed holdout has been run. Details:
+limit; recall was within the bar), and GATE 2 stays failed. The detector in this version (0.3.0) then failed one new
+sealed corpus (holdout v3: inline-secret recall 7/10) and passed the next (holdout v4), with one case to spare in two
+classes; neither corpus was written by an independent author. Details:
 [Accuracy record](#accuracy-record-gate-2-is-fail-disclosed).
 
 ## Quick start
@@ -224,6 +226,26 @@ The detector reads the surfaces listed in `SURFACES.md` (`surfaces@2026-12`), wi
   `.git`, `node_modules`, `.venv`, `venv`, `__pycache__`, `dist`, `build`, `vendor`, `.tox`, `.mypy_cache`,
   `.pytest_cache`, `target`, `.next` and `.terraform` anywhere in the tree (your own `vendor/` directory included).
 
+### After the detector update to 0.3.0 (one-time findings)
+
+This version (`v1.1.0`) bundles detector 0.3.0; the first release bundled 0.2.0. 0.3.0 reads things 0.2.0 did not,
+and so the first `check` against a `grantlock.json` written by 0.2.0 can report findings once:
+
+| Configuration | Reported once | Afterwards |
+|---|---|---|
+| A literal secret on a compose `command` / `entrypoint` or a Kubernetes `args` / `command` line, or in a ConfigMap | G1 and G7 (introduced); G4 as well if no owner covers the file | G1 (unchanged) |
+| A literal secret inside a nested Terraform expression or block | G1 and G7 (introduced) | G1 (unchanged) |
+| A stored client secret (`vault_ref`: a Kubernetes Secret or SealedSecret, `secrets.*CLIENT_SECRET`, a compose file secret, the static `client-secret` input) where federation is available | G6 (introduced) and drift `lifespan_changed` | G6 (unchanged) |
+| The same without a federation context | drift `lifespan_changed` only | nothing |
+| A Kubernetes Secret volume tied to a key-file variable | G7 and G8 (the identity is renamed), and G6 where it applies | as for any identity |
+| A remote MCP server whose scope header is already `all` | G3 (introduced) | as for any identity |
+
+G7 is critical in production, and G3 is critical in production when newly introduced, so the gate can fail once on
+the upgrade. Re-make the lockfile with this version (`mode: lock-preview`, or `grantlock lock` from release
+`v0.3.0`), review the diff and commit it. To stay on the previous
+detector for now, pin the Action to the first release's commit, `68e7707dd9b86ff3fcb5da51c8afc27b0c872088`,
+instead of `@v1`.
+
 ### After a surfaces update
 
 This version's table of GitHub Actions `permissions:` keys has 17 keys (`surfaces@2026-12`). A lockfile made with an
@@ -240,28 +262,37 @@ audit, an attestation or evidence of compliance with either framework.
 ## Accuracy record: GATE 2 is FAIL (disclosed)
 
 The detector in this Action is the published GrantLock CLI (`NagaYu/grantlock`, commit
-`f275b23`, release `v0.2.0`), which is v1
-(`f454046`) plus three recorded changes: the GitHub Actions `permissions:` key table was updated to the 17 keys
-documented on 2026-12-05 (`surfaces@2026-12`, see SURFACES.md); the version became 0.2.0; and the `$id` of the five
-output schemas changed so that the bundled jsonschema 4.17.3 resolves them locally. Only the first can change a
-verdict. `vendor/MANIFEST.json` lists all three.
+`2194ab7`, release `v0.3.0`), which is v1
+(`f454046`) plus four recorded changes. E-1 to E-3 came with v0.2.0: the GitHub Actions `permissions:` key table was
+updated to the 17 keys documented on 2026-12-05 (`surfaces@2026-12`, see SURFACES.md); the version became 0.2.0; and
+the `$id` of the five output schemas changed so that the bundled jsonschema 4.17.3 resolves them locally. E-4 is
+release 0.3.0: eight changes to detection rules and the version 0.3.0. `vendor/MANIFEST.json` lists all four.
 
-- **The formal GATE 2 result is FAIL.** On sealed holdout v2 (written by a second independent author) recall was
-  within the bar (G2 7/8, G3 7/8, G7 8/8; mean 91.7%), but **5 of 16 clean cases produced false positives** (limit:
-  5%).
-- The single compose rule behind those five was narrowed in fix round 2. The detector has **not been re-judged on a
-  new sealed corpus (v3)**; re-running the already-disclosed v2 is re-verification, not a pass.
-- Known misses from holdout v2 remain: literals in nested Terraform maps, toolsets set by HTTP headers on remote MCP
-  servers, and service-account key files mounted from a Kubernetes Secret volume.
-- The permission-key update was checked by unit tests and by re-scoring the disclosed corpora as regression benches.
-  Every count matched the published record; no new number came out of it. On holdout v2 the record stays recall
-  G2 7/8, G3 7/8, G7 8/8 and, at the gate, 5 of 16 clean cases with false positives. That is not a gate result.
+- **The formal GATE 2 result is still FAIL.** On sealed holdout v2 (written by a second independent author) recall
+  was within the bar (G2 7/8, G3 7/8, G7 8/8; mean 91.7%), but **5 of 16 clean cases produced false positives**
+  (limit: 5%). Holdout v2 has since been seen, so GATE 2 cannot be re-run on it.
+- The single compose rule behind those five was narrowed in fix round 2, and version 0.3.0 applies the same rule on
+  every surface.
+- Version 0.3.0 changes eight detection rules (recorded as D-062 to D-065 and D-069 to D-072). It was scored twice,
+  each time once, on new sealed corpora pre-registered before they were generated:
+  - holdout v3 (160 cases, rules D-062 to D-065 only): **failed** the pre-registered bar, because inline-secret (G1)
+    recall was 7/10 against 80%.
+  - holdout v4 (160 cases, the 0.3.0 rules): **passed** the same bar. Clean false positives 0 of 60 (95% upper bound
+    4.9%); G1 9/10; G7 9/10; G2, G3, G4, G5, G6, G8 10/10 each.
+- The bar for v3 and v4: clean false positives ≤ 5%; G2, G3 and G7 each ≥ 80% and their mean ≥ 90%; G4, G5, G6 and
+  G8 each ≥ 80%; G1 ≥ 80%; strict matching on class, file and component. A pass of this bar is not a GATE 2 pass.
+- With 10 cases per class these are small samples: 9/10 is consistent with a true recall as low as about 61%. G1 and
+  G7 are each one miss away from the bar.
+- Known gap found by v4: a credential whose name is not on GrantLock's list (for example Redis `--requirepass`
+  with a plain password, or a variable named `*_SDK_KEY`) is not detected unless the value has a known shape.
+- Holdout v3 was written in the same session that made the fixes; holdout v4 in a separate session of the same
+  model family. Neither comes from an independent author.
 
 What this means for you: the free `check` gate is the same gate as the CLI. It fails only on new critical findings,
 and the false-positive record above applies to it.
 
-Full records: `reports/phase2.md`, `reports/phase2-fix.md`, `reports/phase2-fix2.md` in `NagaYu/grantlock`. Holdout
-corpora are not published.
+Full records: `reports/phase2.md`, `reports/phase2-fix.md`, `reports/phase2-fix2.md` and the README's "Changes in
+v0.3.0" in `NagaYu/grantlock`. Holdout corpora are not published.
 
 ## How the Action runs
 

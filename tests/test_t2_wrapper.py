@@ -1,6 +1,6 @@
 """T-2 tests (BUSINESS-PHASE1-DESIGN.md §2.1, §2.3, §3.3, §7.1, §7.3, §10; I-1, I-3): the launcher, the vendor check
 wiring, the four free modes, the exit-code table, the first-run defaults, and byte identity of the verdict JSON with
-the public CLI (the exception commit c492649) run directly.
+the public CLI (the exception commit; since 0.3.0, D-076, 35e0a5e) run directly.
 
   python3 -B -m pytest action/tests -p no:cacheprovider        (from the development repository's root)
 
@@ -30,9 +30,9 @@ TESTS = os.path.dirname(os.path.abspath(__file__))
 ACTION = os.path.abspath(os.environ.get("GRANTLOCK_ACTION_DIR") or os.path.dirname(TESTS))
 DEV_REPO = os.path.dirname(os.path.dirname(TESTS))
 VENDOR = os.path.join(ACTION, "vendor")
-EXCEPTION_COMMIT = "c4926499ccd36cb61a50305cf1a521c13e40fa85"
+EXCEPTION_COMMIT = "35e0a5e045ddf83ba457782919b66af249f52654"   # 0.3.0 (D-076); v0.2.0 was c492649
 BASELINE_TREE = "058b1bafec598115f14059b582d96d02ed83d64b"
-SOURCE_TREE = "aa805d3dab798e9beed8940a391a85a048fa4cd5"
+SOURCE_TREE = "bc49101996b492dc3865c2a535c0918c9ae735d5"   # v0.2.0 was aa805d3d
 PY = shutil.which("python3.12") or sys.executable
 sys.path.insert(0, ACTION)
 from wrapper import __main__ as wmain  # noqa: E402

@@ -8,7 +8,9 @@ documents README.md, SURFACES.md, EULA.md and THIRD_PARTY.md checked against the
              marker left (count pinned below at 0); no legal item of design §13 placed (all resolved 2026-12-07)
   Wording    the "do not use" phrases of design §9.4 are absent; no paid terms, price or Polar (T-8b, T-10, T-11);
              the same over the whole action.yml (T-12)
-  GATE 2     the §9.1 disclosure is in README.md with the placeholder filled from published numbers only
+  GATE 2     the disclosure is in README.md: GATE 2 still FAIL with the v2 numbers, and for 0.3.0 (D-076) both the
+             v3 FAIL and the v4 PASS with its limits (the source text stays in the development repository);
+             published numbers only
   Surfaces   SURFACES.md tables = the bundled detector's tables and wrapper/surfaces.py (resolves the T-2 skip)
   README     modes, inputs, defaults, outputs, exit codes, exclude-paths, what is not read = action.yml and wrapper/
   Bundle     THIRD_PARTY.md = vendor/MANIFEST.json and the bundled licence files
@@ -35,9 +37,16 @@ DEV_REPO = os.path.dirname(os.path.dirname(TESTS))
 VENDOR = os.path.join(ACTION, "vendor")
 DESIGN = os.path.join(DEV_REPO, "BUSINESS-PHASE1-DESIGN.md")
 PUBLIC_README = os.path.join(os.path.dirname(DEV_REPO), "GrantLock-public", "README.md")
+# The source of the 0.3.0 disclosure text: a report in the development repository (export_action.py replaces this
+# block in the Action repository, where the comparison is skipped).
+DISCLOSURE_SOURCE = None   # the comparison with the source text runs in the development repository
 EARLIER_EULAS = []   # the comparison with earlier products' EULAs runs in the development repository
 BASELINE_TREE = "058b1bafec598115f14059b582d96d02ed83d64b"
 ACTION_REPO = "NagaYu/grantlock-action"     # R-25, decided in T-12 (2026-12-05)
+# T-12 publication (2026-12-07): the EULA's first sentence, and the disclosure kept next to it.
+EULA_APPLIES = ("This licence applies to the Action as published in `%s`, from its first public release (`v1`)."
+                % ACTION_REPO)
+EULA_NO_LAWYER = "No lawyer has read this licence, and it gives no legal advice."
 DOCS = ("README.md", "SURFACES.md", "EULA.md", "THIRD_PARTY.md")
 sys.path.insert(0, ACTION)
 from wrapper import __main__ as wmain  # noqa: E402
@@ -274,10 +283,45 @@ def design_gate_block():
     return m.group(1)
 
 
+# 0.3.0 (D-076): the accuracy record keeps the heading and the v2 FAIL, and adds holdout v3 (FAIL) and v4 (PASS)
+# with the limits of the evidence. The source of the 0.3.0 text is DISCLOSURE_SOURCE (development repository); its
+# bullets after the first are required verbatim when that file is present. The design's §9.1 text described v0.2.0.
+GATE2_REQUIRED = (
+    "**The formal GATE 2 result is still FAIL.** On sealed holdout v2 (written by a second independent author) recall "
+    "was within the bar (G2 7/8, G3 7/8, G7 8/8; mean 91.7%), but **5 of 16 clean cases produced false positives** "
+    "(limit: 5%).",
+    "holdout v3 (160 cases, rules D-062 to D-065 only): **failed** the pre-registered bar, because inline-secret (G1) "
+    "recall was 7/10 against 80%.",
+    "holdout v4 (160 cases, the 0.3.0 rules): **passed** the same bar.",
+    "A pass of this bar is not a GATE 2 pass.",
+    "9/10 is consistent with a true recall as low as about 61%. G1 and G7 are each one miss away from the bar.",
+    "Known gap found by v4:",
+    "Neither comes from an independent author.",
+    "What this means for you: the free `check` gate is the same gate as the CLI. It fails only on new critical "
+    "findings, and the false-positive record above applies to it.",
+)
+GATE2_DISCLOSURE = (
+    "Disclosure: GrantLock failed its sealed GATE 2 (holdout v2: 5 of 16 clean cases had false positives against a 5% "
+    "limit; recall was within the bar), and GATE 2 stays failed. The detector in this version (0.3.0) then failed one "
+    "new sealed corpus (holdout v3: inline-secret recall 7/10) and passed the next (holdout v4), with one case to "
+    "spare in two classes; neither corpus was written by an independent author.")
+NUMBER = r"\b\d+/\d+\b|\d+(?:\.\d+)?%"
+
+
+def source_bullets():
+    """The bullets of the source's English disclosure text (flattened, nested ones separately), or None without it."""
+    if DISCLOSURE_SOURCE is None or not os.path.exists(DISCLOSURE_SOURCE[0]):
+        return None
+    m = re.search(re.escape(DISCLOSURE_SOURCE[1]) + r".*?\n((?:> [^\n]*\n)+)", read(DISCLOSURE_SOURCE[0], "/"), re.S)
+    if not m:
+        return []
+    quote = re.sub(r"(?m)^> ?", "", m.group(1))
+    return [flat(re.sub(r"^\s*- ", "", b)) for b in re.split(r"\n(?=\s*- )", quote) if b.strip()]
+
+
 def check_gate2(readme):
-    """The §9.1 disclosure: every bullet and paragraph of the design's text except the ones naming the exception
-    commit, the single change, the placeholder and the paid inventory; the placeholder filled with published numbers
-    only."""
+    """The accuracy record (0.3.0): the heading, GATE 2 still FAIL with the v2 numbers, v3 FAIL and v4 PASS with the
+    limits, the README's opening disclosure, published numbers only, and the bundled release as in MANIFEST."""
     problems = []
     body = flat(readme)
     if "[PHASE 2" in readme:
@@ -285,34 +329,34 @@ def check_gate2(readme):
     sec = section(readme, "Accuracy record: GATE 2 is FAIL (disclosed)")
     if sec is None:
         return problems + ["README.md: no 'Accuracy record: GATE 2 is FAIL (disclosed)' section"]
-    block = design_gate_block()
-    paras = [flat(p) for p in re.split(r"\n(?=- )|\n\n", block) if p.strip()]
-    for p in paras:
-        p = re.sub(r"^- ", "", p)
-        if p.startswith("### ") or "<exception commit>" in p or DESIGN_GATE_LINES_SKIP in p:
-            continue
-        if p.startswith("What this means for you"):
-            p = p.split(" The paid organisation inventory")[0]          # paid: T-8b
-        if p not in body:
-            problems.append("README.md: §9.1 text missing: %r" % p[:80])
-    disclosure = ("Disclosure: GrantLock failed its sealed GATE 2 (holdout v2: 5 of 16 clean cases had false positives "
-                  "against a 5% limit; recall was within the bar). The rule behind them was narrowed; no new sealed "
-                  "holdout has been run.")
-    if disclosure not in body:
-        problems.append("README.md: the §9.2 disclosure paragraph is missing")
+    fsec = flat(sec)
+    for p in GATE2_REQUIRED:
+        if p not in fsec:
+            problems.append("README.md: accuracy record text missing: %r" % p[:80])
+    source = source_bullets()
+    if source == []:
+        problems.append("the disclosure source text was not found")
+    for b in (source or [])[1:]:
+        if b not in fsec:
+            problems.append("README.md: disclosure source text missing: %r" % b[:80])
+    if GATE2_DISCLOSURE not in body:
+        problems.append("README.md: the opening disclosure paragraph is missing")
     # no new numbers: every fraction / percentage in the section is a published one
-    published = set(re.findall(r"\b\d+/\d+\b|\d+(?:\.\d+)?%", flat(block)))
+    published = set()
+    if os.path.exists(DESIGN):
+        published |= set(re.findall(NUMBER, flat(design_gate_block())))
     if os.path.exists(PUBLIC_README):
-        published |= set(re.findall(r"\b\d+/\d+\b|\d+(?:\.\d+)?%", read(PUBLIC_README, "/")))
-    for n in set(re.findall(r"\b\d+/\d+\b|\d+(?:\.\d+)?%", flat(sec))) - published:
+        published |= set(re.findall(NUMBER, read(PUBLIC_README, "/")))
+    if source:
+        published |= set(re.findall(NUMBER, " ".join(source)))
+    for n in set(re.findall(NUMBER, fsec)) - published:
         problems.append("README.md: number %r in the accuracy record is not a published one" % n)
-    placeholder = flat(sec).split("regression benches.", 1)
-    if len(placeholder) != 2 or not all(x in placeholder[1].split("That is not a gate result")[0]
-                                        for x in ("G2 7/8", "G3 7/8", "G7 8/8", "5 of 16")):
-        problems.append("README.md: the placeholder is not filled with the published v2 recall and 5/16")
     mf = manifest()
-    if [e["id"] for e in mf["exceptions"]] != ["E-1", "E-2", "E-3"] or "plus three recorded changes" not in body:
+    if [e["id"] for e in mf["exceptions"]] != ["E-1", "E-2", "E-3", "E-4"] or "plus four recorded changes" not in body:
         problems.append("README.md: the number of changes to v1 does not match vendor/MANIFEST.json")
+    rel = mf.get("public_release") or {}
+    if "commit `%s`, release `%s`" % ((rel.get("commit") or "")[:7], rel.get("tag")) not in fsec:
+        problems.append("README.md: the bundled release is not MANIFEST's public_release")
     return problems
 
 
@@ -532,7 +576,7 @@ def check_third_party(text):
             problems.append("THIRD_PARTY.md: %s wheel hash != MANIFEST" % tp["name"])
     if set(by_name) != {tp["name"] for tp in mf["third_party"]}:
         problems.append("THIRD_PARTY.md: bundled list %r != MANIFEST" % sorted(by_name))
-    if "version 0.2.0" not in text or detector_constants()["VERSION"] != "0.2.0":
+    if "version 0.3.0" not in text or detector_constants()["VERSION"] != "0.3.0":
         problems.append("THIRD_PARTY.md: detector version")
     return problems
 
@@ -554,6 +598,15 @@ def check_eula(text):
             problems.append("EULA.md: missing %r" % phrase)
     if "No license is granted" not in read(os.path.join("vendor", "LICENSE")):
         problems.append("vendor/LICENSE no longer says what EULA.md describes")
+    # T-12 publication (2026-12-07): the licence applies from the first public release, and says so first.
+    m = re.match(r"# [^\n]*\n\n((?:>[^\n]*\n)+)", text)
+    banner = flat(m.group(1)) if m else ""
+    if not banner.startswith(EULA_APPLIES):
+        problems.append("EULA.md: the banner does not open with %r" % EULA_APPLIES)
+    for m in re.finditer(r"does not apply yet|has not (?:yet )?been released|not (?:yet )?released", body, re.I):
+        problems.append("EULA.md: says it does not apply: %r" % body[max(0, m.start() - 30):m.end() + 30])
+    if EULA_NO_LAWYER not in banner:
+        problems.append("EULA.md: the banner no longer says %r" % EULA_NO_LAWYER)
     return problems
 
 
@@ -690,14 +743,21 @@ class TestMutations(unittest.TestCase):
         for label, f in {
             "5/16 removed": lambda t: sub(t, "**5 of 16 clean cases produced false positives**", "**some clean cases"
                                                                                                     " produced false positives**"),
-            "v3 sentence removed": lambda t: sub(t, "**not been re-judged on a\n  new sealed corpus (v3)**", "**re-judged**"),
-            "known misses removed": lambda t: sub(t, "Kubernetes Secret volume.", "Kubernetes.", 1),
-            "new number": lambda t: sub(t, "Every count matched the published record;",
-                                        "Clean false positives were 2/16;"),
-            "placeholder back": lambda t: sub(t, "Every count matched the published record;",
-                                              "`[PHASE 2: results]`;"),
-            "one change": lambda t: sub(t, "plus three recorded changes", "plus one change"),
+            "still FAIL weakened": lambda t: sub(t, "**The formal GATE 2 result is still FAIL.**",
+                                                 "**The formal GATE 2 result was FAIL.**"),
+            "v3 FAIL removed": lambda t: sub(t, "**failed** the pre-registered bar", "did not meet the bar"),
+            "v4 limits removed": lambda t: sub(t, "9/10 is consistent with a true recall as low as about 61%.", ""),
+            "margin removed": lambda t: sub(t, "G1 and\n  G7 are each one miss away from the bar.", ""),
+            "independence removed": lambda t: sub(t, "Neither comes from an independent author.", ""),
+            "not GATE 2 removed": lambda t: sub(t, "A pass of this bar is not a GATE 2 pass.", ""),
+            "known gap removed": lambda t: sub(t, "- Known gap found by v4:", "- Found by v4:"),
+            "new number": lambda t: sub(t, "G1 9/10; G7 9/10;", "G1 9/10; G7 9/10; clean 2/17;"),
+            "placeholder back": lambda t: sub(t, "G1 9/10; G7 9/10;", "`[PHASE 2: results]`;"),
+            "one change": lambda t: sub(t, "plus four recorded changes", "plus one change"),
+            "other release": lambda t: sub(t, "release `v0.3.0`), which is v1", "release `v0.2.0`), which is v1"),
             "§9.2 paragraph": lambda t: sub(t, "Disclosure: GrantLock failed", "GrantLock failed"),
+            "v3 left out of the disclosure": lambda t: sub(t, "failed one new\nsealed corpus (holdout v3: inline-secret "
+                                                              "recall 7/10) and passed", "passed"),
         }.items():
             self.assertCaught(check_gate2(f(t)), label)
 
@@ -769,6 +829,20 @@ class TestMutations(unittest.TestCase):
             "section dropped": lambda e: sub(e, "## 9. GitHub Marketplace", "## GitHub Marketplace"),
             "gating": lambda e: sub(e, "**Gate on its output.**", "Use its output."),
             "dir": lambda e: sub(e, "`vendor/attr/`, ", ""),
+            "not applying yet (the wording before publication)": lambda e: sub(
+                e, "from its first public release\n> (`v1`).",
+                "from its first public release\n> (`v1`). This licence does not apply yet; the Action has not\n"
+                "> been released."),
+            "applicability sentence replaced": lambda e: sub(
+                e, "This licence applies to the Action as published in",
+                "This licence does not apply yet; the Action has not been released. It will apply to the Action as "
+                "published in"),
+            "applicability sentence dropped": lambda e: sub(
+                e, "> This licence applies to the Action as published in `NagaYu/grantlock-action`, from its first "
+                   "public release\n> (`v1`).\n>\n", ""),
+            "another release": lambda e: sub(e, "public release\n> (`v1`)", "public release\n> (`v2`)"),
+            "no-lawyer sentence dropped": lambda e: sub(
+                e, "> No lawyer has read this licence, and it gives no legal advice.", "> It gives no legal advice."),
         }.items():
             self.assertCaught(check_eula(f(e)), label)
         if any(os.path.exists(p) for p in EARLIER_EULAS):

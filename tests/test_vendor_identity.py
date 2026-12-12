@@ -35,7 +35,9 @@ import pins  # noqa: E402
 import verify_source  # noqa: E402
 from wrapper import vendor_check  # noqa: E402
 
-EXC_PATHS = ["grantlock/__init__.py", "grantlock/model.py", "grantlock/parsers/gha.py", "grantlock/schemas.py"]
+EXC_PATHS = ["grantlock/__init__.py", "grantlock/model.py", "grantlock/parsers/common.py", "grantlock/parsers/compose.py",
+             "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py", "grantlock/parsers/mcp.py",
+             "grantlock/parsers/terraform.py", "grantlock/schemas.py"]   # E-1 to E-4 (E-4: 0.3.0, D-076)
 
 
 def _git_ok():
@@ -196,7 +198,10 @@ class TestVendorContents(unittest.TestCase):
         self.assertEqual([(e["id"], e["paths"]) for e in m["exceptions"]], [
             ("E-1", ["grantlock/model.py", "grantlock/parsers/gha.py"]),
             ("E-2", ["grantlock/__init__.py"]),
-            ("E-3", ["grantlock/schemas.py"])])
+            ("E-3", ["grantlock/schemas.py"]),
+            ("E-4", ["grantlock/__init__.py", "grantlock/model.py", "grantlock/parsers/common.py",
+                     "grantlock/parsers/compose.py", "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py",
+                     "grantlock/parsers/mcp.py", "grantlock/parsers/terraform.py"])])
         rel = m["public_release"]
         self.assertEqual((rel["commit"], rel["tag"], rel["grantlock_tree"], rel["state"]),
                          (pins.PUBLIC_RELEASE["commit"], pins.PUBLIC_RELEASE["tag"], pins.SOURCE_GRANTLOCK_TREE,
@@ -312,6 +317,10 @@ class TestCheck1(VendorCopy):
             "source tree": (lambda m: m["source"].update(grantlock_tree="0" * 40), "recomputes to tree"),
             "exception blob": (lambda m: m["exceptions"][2]["blobs"].update({"grantlock/schemas.py": "0" * 40}),
                                "E-3: grantlock/schemas.py is blob"),
+            "chain broken": (lambda m: m["exceptions"][3]["baseline_blobs"].update({"grantlock/model.py": "0" * 40}),
+                             "E-4: grantlock/model.py starts from blob " + "0" * 40 + ", but E-1 records"),
+            "earlier exception's blob": (lambda m: m["exceptions"][0]["blobs"].update({"grantlock/model.py": "0" * 40}),
+                                         "E-4: grantlock/model.py starts from blob"),
             "surfaces": (lambda m: m.update(surfaces="2026-12-05"), "surfaces is not YYYY-MM"),
         }
         for name, (edit, msg) in edits.items():
@@ -384,14 +393,21 @@ class TestCheck2(VendorCopy):
         base = {line.split("\t")[1]: line.split()[2] for line in out.splitlines()}
         self.assertEqual(set(base), set(gl))
         changed = {"grantlock/" + p: (base[p], gl[p]) for p in gl if base[p] != gl[p]}
-        want = {p: (e["baseline_blobs"][p], e["blobs"][p]) for e in m["exceptions"] for p in e["paths"]}
+        # the exceptions apply in order (D-076): per path, the first before blob and the last after blob, and each
+        # later exception starts from the blob the earlier one left
+        want = {}
+        for e in m["exceptions"]:
+            for p in e["paths"]:
+                if p in want:
+                    self.assertEqual(e["baseline_blobs"][p], want[p][1], (e["id"], p))
+                want[p] = (want[p][0] if p in want else e["baseline_blobs"][p], e["blobs"][p])
         self.assertEqual(changed, want)
         self.assertEqual(sorted(changed), EXC_PATHS)
         if m["source"]["commit"]:
             names = subprocess.run(["git", "-C", DEV_REPO, "diff", "--name-only", m["baseline"]["grantlock_tree"],
                                     m["source"]["commit"] + ":grantlock"], capture_output=True, text=True,
                                    check=True).stdout.split()
-            self.assertEqual(names, ["__init__.py", "model.py", "parsers/gha.py", "schemas.py"])
+            self.assertEqual(names, [p[len("grantlock/"):] for p in EXC_PATHS])
 
     def test_one_byte_in_exception_file_fails(self):
         _flip_byte(self.path("grantlock/schemas.py"))
@@ -486,7 +502,7 @@ class TestVendoredRuntime(unittest.TestCase):
         for line in lines[:5]:
             name, where = line.split(" ", 1)
             self.assertEqual(where, os.path.join(VENDOR, name), line)
-        self.assertEqual(lines[5], "libyaml False version 0.2.0")
+        self.assertEqual(lines[5], "libyaml False version 0.3.0")
         self.assertEqual(lines[6], "absent ['referencing', 'rpds', '_yaml', 'pvectorc']")
 
     def test_nested_refs_validate_under_4_17_3(self):
@@ -576,13 +592,19 @@ class TestGenerator(unittest.TestCase):
         out = os.path.join(self.tmp, "vendor")
         shutil.copytree(VENDOR, out)
         before = self.snapshot(out)
-        # the exception commit's parent (or HEAD before that commit exists) holds the baseline tree
+        # a development commit that holds the baseline tree: the first exception commit's parent (v0.2.0) was one;
+        # since 0.3.0 (D-076) the source commit's parent is not, so 783a677 (pins.py: "783a677:grantlock") is used
         src = _manifest()["source"]["commit"]
-        head = subprocess.run(["git", "-C", DEV_REPO, "rev-parse", (src + "^") if src else "HEAD"],
-                              capture_output=True, text=True, check=True).stdout.strip()
-        if subprocess.run(["git", "-C", DEV_REPO, "rev-parse", head + ":grantlock"], capture_output=True,
-                          text=True).stdout.strip() != pins.BASELINE_GRANTLOCK_TREE:
-            self.skipTest("%s does not hold the baseline tree" % head[:12])
+        head = None
+        for cand in ([(src + "^") if src else "HEAD"] + ["783a677"]):
+            res = subprocess.run(["git", "-C", DEV_REPO, "rev-parse", cand, cand + ":grantlock"], capture_output=True,
+                                 text=True)
+            lines = res.stdout.split()
+            if res.returncode == 0 and len(lines) == 2 and lines[1] == pins.BASELINE_GRANTLOCK_TREE:
+                head = lines[0]
+                break
+        if head is None:
+            self.skipTest("no development commit holding the baseline tree")
         res = self.build(["--commit", head], out)
         self.assertEqual(res.returncode, 1)
         self.assertIn("grantlock/ is tree %s, expected %s" % (pins.BASELINE_GRANTLOCK_TREE, pins.SOURCE_GRANTLOCK_TREE),

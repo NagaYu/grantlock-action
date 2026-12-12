@@ -5,13 +5,14 @@
 
 What it checks (blob and tree SHA-1s are recomputed from the vendored bytes, not read from MANIFEST):
   1. MANIFEST agrees with the design's fixed values (pins.py): schema, baseline commit and tree, the exceptions
-     (E-1, E-2, E-3: ids, paths, before / after blobs), source tree, surfaces, the vendored LICENSE blob, the
+     (E-1 to E-4: ids, paths, before / after blobs), source tree, surfaces, the vendored LICENSE blob, the
      third-party names and versions. A MANIFEST edited consistently with tampered files still fails here.
   2. vendor/grantlock/ is the exception commit's grantlock/ tree: the recomputed tree equals the pinned source tree,
      and every blob equals git's entry (git ls-tree of source.commit:grantlock when committed; before the commit,
      the tracked files of the development working tree).
-  3. Against the baseline tree 058b1baf (read with git from the development repository), exactly the E-1, E-2 and E-3
-     files differ, nothing is added or removed, and their before / after blobs are as recorded.
+  3. Against the baseline tree 058b1baf (read with git from the development repository), exactly the exception files
+     differ, nothing is added or removed, and their before / after blobs are as recorded. The exceptions apply in
+     order (D-076): a file in several exceptions starts each from the blob the previous one left.
   4. With the public clone: the baseline commit f454046 there has grantlock/ = 058b1baf, and its LICENSE is the
      vendored LICENSE.
   5. Once public_release.commit is filled in (after T-13): its grantlock_tree equals the source tree, its commit and
@@ -96,7 +97,15 @@ def verify(vendor_dir, dev_repo, public_clone=None):
     for name, got, want in expect:
         if got != want:
             errors.append("MANIFEST %s is %r, design says %r" % (name, got, want))
-    exc_paths = {p: (e["id"], e["baseline_blobs"][p], e["blobs"][p]) for e in pins.EXCEPTIONS for p in e["paths"]}
+    # the exceptions apply in order (D-076): per path, the first exception's before blob and the last one's after
+    # blob, named by the last exception; a later exception must start from the blob the earlier one left
+    exc_paths = {}
+    for e in pins.EXCEPTIONS:
+        for p in e["paths"]:
+            if p in exc_paths and exc_paths[p][2] != e["baseline_blobs"][p]:
+                errors.append("%s: %s starts from blob %s, but %s left %s"
+                              % (e["id"], p, e["baseline_blobs"][p], exc_paths[p][0], exc_paths[p][2]))
+            exc_paths[p] = (e["id"], exc_paths[p][1] if p in exc_paths else e["baseline_blobs"][p], e["blobs"][p])
 
     # 2. vendor/grantlock/ = the exception commit's grantlock/ tree
     gl = _vendored_blobs(vendor_dir, "grantlock")

@@ -20,9 +20,10 @@ Source of grantlock/:
               nothing under grantlock/ is untracked, deleted or executable. MANIFEST then records "commit": null;
               rerun with --commit once the exception commit exists.
 Either way the build aborts, leaving --out untouched, unless:
-  - grantlock/ hashes to the tree pinned in pins.py (aa805d3d: T-0 V-6 plus E-3) and has 21 files;
-  - against the baseline tree 058b1baf exactly the four exception files differ (E-1 model.py and parsers/gha.py,
-    E-2 __init__.py, E-3 schemas.py), with the pinned before / after blobs, and no file is added or removed;
+  - grantlock/ hashes to the tree pinned in pins.py (bc491019: T-0 V-6 plus E-3 and E-4) and has 21 files;
+  - against the baseline tree 058b1baf exactly the exception files differ (E-1 model.py and parsers/gha.py,
+    E-2 __init__.py, E-3 schemas.py, E-4 the 0.3.0 files), and applying the exceptions in order (each from the blob
+    the earlier ones left) gives every blob; no file is added or removed;
   - LICENSE in the public clone at the baseline commit f454046 is the pinned blob;
   - once pins.PUBLIC_RELEASE is set (after T-13): in the public clone its tag names its commit and that commit's
     grantlock/ is the pinned source tree (MANIFEST public_release is written from it, never by hand);
@@ -129,15 +130,21 @@ def check_detector(repo, payload):
         raise BuildError("file set differs from the baseline: added %s, removed %s"
                          % (sorted(set(gl) - set(base)), sorted(set(base) - set(gl))))
     changed = sorted("grantlock/" + p for p in gl if gl[p] != base[p])
-    want = sorted(p for e in pins.EXCEPTIONS for p in e["paths"])
+    want = sorted(set(p for e in pins.EXCEPTIONS for p in e["paths"]))
     if changed != want:
         raise BuildError("files differing from the baseline are %s, expected exactly %s" % (changed, want))
+    # the exceptions apply in order (D-076): each starts from the blob the previous ones left
+    applied = dict(base)
     for e in pins.EXCEPTIONS:
         for path in e["paths"]:
             rel = path[len("grantlock/"):]
-            if base[rel] != e["baseline_blobs"][path] or gl[rel] != e["blobs"][path]:
-                raise BuildError("%s %s: blobs %s -> %s, expected %s -> %s" % (
-                    e["id"], path, base[rel], gl[rel], e["baseline_blobs"][path], e["blobs"][path]))
+            if applied[rel] != e["baseline_blobs"][path]:
+                raise BuildError("%s %s: starts from blob %s, but the baseline and earlier exceptions leave %s" % (
+                    e["id"], path, e["baseline_blobs"][path], applied[rel]))
+            applied[rel] = e["blobs"][path]
+    for rel in sorted(gl):
+        if gl[rel] != applied[rel]:
+            raise BuildError("grantlock/%s: blob %s, the exceptions applied in order give %s" % (rel, gl[rel], applied[rel]))
     return tree
 
 

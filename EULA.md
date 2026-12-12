@@ -83,9 +83,10 @@ those files; it does not mean that the configuration is safe or least-privileged
 miss things.
 
 **GATE 2.** The detector failed its pre-registered GATE 2: on sealed holdout v2, 5 of 16 clean
-cases produced false positives (limit 5%); recall was within the bar. The rule behind them was narrowed in fix round
-2, and the detector has not been judged on a new sealed corpus. Known misses remain. The record is in `README.md`
-("Accuracy record: GATE 2 is FAIL").
+cases produced false positives (limit 5%); recall was within the bar. GATE 2 stays failed. Later sealed corpora: v3
+failed and v4 passed their pre-registered bars for version 0.3.0; see README. Neither was written by an independent
+author, and the samples are small. Known misses remain. The record is in `README.md` ("Accuracy record: GATE 2 is
+FAIL").
 
 **The evidence pack** maps finding classes to NIST SP 800-53 and SOC 2 controls as a suggestion. It is not an audit,
 an attestation or evidence of compliance.

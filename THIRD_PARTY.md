@@ -35,7 +35,7 @@ checked.
 
 | Path | What | Licence |
 |---|---|---|
-| `vendor/grantlock/` | The GrantLock detector, version 0.2.0: public v1 (`NagaYu/grantlock` `f454046`, tree `058b1baf`) with the changes E-1 to E-3 recorded in `vendor/MANIFEST.json`. Byte-identical to `grantlock/` of the public release `v0.2.0` of `NagaYu/grantlock` (commit `f275b23`, tree `aa805d3d`), checked 2026-12-07 | Proprietary, all rights reserved. Used in this Action under `EULA.md` |
+| `vendor/grantlock/` | The GrantLock detector, version 0.3.0: public v1 (`NagaYu/grantlock` `f454046`, tree `058b1baf`) with the changes E-1 to E-4 recorded in `vendor/MANIFEST.json`. Byte-identical to `grantlock/` of the public release `v0.3.0` of `NagaYu/grantlock` (commit `2194ab7`, tree `bc491019`), checked 2026-12-12 | Proprietary, all rights reserved. Used in this Action under `EULA.md` |
 | `vendor/LICENSE` | A record copy of the public repository's `LICENSE` (`NagaYu/grantlock` `f454046`) | — |
 | `wrapper/`, `action.yml`, the documents | The Action's own code and documents | Proprietary, all rights reserved. Used under `EULA.md` |
 

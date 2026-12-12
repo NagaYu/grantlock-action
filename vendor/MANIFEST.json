@@ -47,6 +47,40 @@
         "grantlock/schemas.py"
       ],
       "reason": "BUSINESS-PHASE2-1 U-3 (jsonschema 4.17.3 cannot resolve nested $ref under urn: $id; the five $id become https://example.invalid/grantlock/schema/<type>/1.0); DECISIONS D-061"
+    },
+    {
+      "baseline_blobs": {
+        "grantlock/__init__.py": "d4178174f49934f63bc7d5a0ce8e6c2b973a4d95",
+        "grantlock/model.py": "a2bf4a6c491b6d6639b169e56ff39a71b46bf872",
+        "grantlock/parsers/common.py": "cdd854e5922c728fde0bb2990f463b033642db33",
+        "grantlock/parsers/compose.py": "b7a7bb8a99a2e8ed39f6e94d15eef37c9528e31a",
+        "grantlock/parsers/gha.py": "406d1ceb815510bd4ece323f7882289c8d4bcccd",
+        "grantlock/parsers/k8s.py": "79c3ae6ab07cfd3c83d79032661071927f84fa94",
+        "grantlock/parsers/mcp.py": "6dca3a59f76c3a653971aa278eab713a0d9809c9",
+        "grantlock/parsers/terraform.py": "6d0640f093fa2d02804818912380d87e77e8223a"
+      },
+      "blobs": {
+        "grantlock/__init__.py": "fcaa862174bd248c6e68e653962c63fd7d0c6241",
+        "grantlock/model.py": "7290876d4fef3b18bb54a59424919f0b61c312de",
+        "grantlock/parsers/common.py": "c5a0a0e3f054813ed9997c577cdac00a84763e26",
+        "grantlock/parsers/compose.py": "4b2b767cc987ec6b38ddfab54275e8c89eca17c1",
+        "grantlock/parsers/gha.py": "81e1d01c68c69270d29528124c32f20261aa74cd",
+        "grantlock/parsers/k8s.py": "136ca0ab8826594b8ab70e7469e9a58ccef8a194",
+        "grantlock/parsers/mcp.py": "089e1230d2fd40164bbe527a0a8decf0d3dd2ba4",
+        "grantlock/parsers/terraform.py": "875996f665d956e3eb13d12288897c610b4bd3c5"
+      },
+      "id": "E-4",
+      "paths": [
+        "grantlock/__init__.py",
+        "grantlock/model.py",
+        "grantlock/parsers/common.py",
+        "grantlock/parsers/compose.py",
+        "grantlock/parsers/gha.py",
+        "grantlock/parsers/k8s.py",
+        "grantlock/parsers/mcp.py",
+        "grantlock/parsers/terraform.py"
+      ],
+      "reason": "release 0.3.0: fix round 3 (DECISIONS D-062 to D-065) and fix round 4 (D-069 to D-072), the detector scored on sealed holdout v4 (8c79212, D-075), plus __version__ 0.2.0 -> 0.3.0; DECISIONS D-076"
     }
   ],
   "files": [
@@ -283,150 +317,150 @@
     },
     {
       "bytes": 1174,
-      "git_blob": "d4178174f49934f63bc7d5a0ce8e6c2b973a4d95",
+      "git_blob": "fcaa862174bd248c6e68e653962c63fd7d0c6241",
       "path": "grantlock/__init__.py",
-      "sha256": "ccc4154b543159421469a52f17e9f33a69df7108f5ea509470a96672f9ae1030",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/__init__.py"
+      "sha256": "b426aa897db11cbfb185d4d951dff734e56e017996759ba87896abb2def05bc5",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/__init__.py"
     },
     {
       "bytes": 48,
       "git_blob": "eb53e2f31b2f703ad32ef64b8a41faa3e7d18e08",
       "path": "grantlock/__main__.py",
       "sha256": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/__main__.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/__main__.py"
     },
     {
       "bytes": 1963,
       "git_blob": "93e7234973056ca3062b239f921d942e7d0a7897",
       "path": "grantlock/check.py",
       "sha256": "3a4530452cc7967974f7649c852047d701341901db39cd51fad93f149eb328c6",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/check.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/check.py"
     },
     {
       "bytes": 5761,
       "git_blob": "c3e9b661ef5780aa62debbe6b3f2e8847d0dc063",
       "path": "grantlock/cli.py",
       "sha256": "f4c319d83b763c297af79c150b8d6fdb624d6609a7c5691c20fa24bd3c02cd2a",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/cli.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/cli.py"
     },
     {
       "bytes": 11208,
       "git_blob": "3c1f205a2db87732c3d7e4004d664258218c5e07",
       "path": "grantlock/diff.py",
       "sha256": "6d55c89f6353b936a404d44342c17679338413ceefbc3fb301d254a2f072ffcb",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/diff.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/diff.py"
     },
     {
       "bytes": 7977,
       "git_blob": "992c821f5ed54b97fe8afae0f51ce1a00167a7ad",
       "path": "grantlock/evidence.py",
       "sha256": "3f86af1bc6e3dd32a78ca6917311c87814410e8544f9569b2634e8801ca00a70",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/evidence.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/evidence.py"
     },
     {
       "bytes": 5186,
       "git_blob": "b4e51fad8287e0a012c135f3c9fdba46ed16a3e4",
       "path": "grantlock/inventory.py",
       "sha256": "9a88cae75b3686a1b10fbf22fe0f189a9111ab8fdcfcecbe01a9846cca3d945b",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/inventory.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/inventory.py"
     },
     {
       "bytes": 2320,
       "git_blob": "7a13c5a138169b5ec21597aa58b10601c08983ad",
       "path": "grantlock/lockfile.py",
       "sha256": "29a1a4c99e79139e646fc4084ecc402d213c0797f11a00f1bedcf5ae913ed6f3",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/lockfile.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/lockfile.py"
     },
     {
-      "bytes": 24047,
-      "git_blob": "a2bf4a6c491b6d6639b169e56ff39a71b46bf872",
+      "bytes": 27364,
+      "git_blob": "7290876d4fef3b18bb54a59424919f0b61c312de",
       "path": "grantlock/model.py",
-      "sha256": "b03706e54d179ca8b37bb30f33cce3700cf05d3be649c6b7bb3732df1c421fdc",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/model.py"
+      "sha256": "fd1c648223303ce624e226cefd5d3a0cb3d278116d112f8a79b5b0b08dfa2808",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/model.py"
     },
     {
       "bytes": 3231,
       "git_blob": "77d4990b1885e6bb6b6fab353880225dc31d261f",
       "path": "grantlock/owners.py",
       "sha256": "670491d67d5ffef63856e7bae1acbc2e2bdecb145ecacdce973f991ab4cf5950",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/owners.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/owners.py"
     },
     {
       "bytes": 0,
       "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
       "path": "grantlock/parsers/__init__.py",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/__init__.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/__init__.py"
     },
     {
-      "bytes": 3784,
-      "git_blob": "cdd854e5922c728fde0bb2990f463b033642db33",
+      "bytes": 6440,
+      "git_blob": "c5a0a0e3f054813ed9997c577cdac00a84763e26",
       "path": "grantlock/parsers/common.py",
-      "sha256": "7275d3d4a5f782f48e0dc05ea264b860a932569c4e7c46a169acb30761ae24ef",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/common.py"
+      "sha256": "59ac1116b5d06e4f01358a8ee03ab66a1bd1f06d2975d6158d2870cb713fc6e5",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/common.py"
     },
     {
-      "bytes": 10084,
-      "git_blob": "b7a7bb8a99a2e8ed39f6e94d15eef37c9528e31a",
+      "bytes": 11351,
+      "git_blob": "4b2b767cc987ec6b38ddfab54275e8c89eca17c1",
       "path": "grantlock/parsers/compose.py",
-      "sha256": "18ffaea8b346724b9eed7a057d3c2838e89d2d37ec292a86bbbeca561e1c0987",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/compose.py"
+      "sha256": "f83e24444d4290f16ac5cd2ef8fa2ac71b825590197c97097b2ec87f45377245",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/compose.py"
     },
     {
       "bytes": 4044,
       "git_blob": "fc03b4364f9ce80706752ee6192ab3aa265f6d9e",
       "path": "grantlock/parsers/dotenv.py",
       "sha256": "0211198ba10afdca2c03b255f63424af6bf027da5362a71187c1320ea745a1c4",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/dotenv.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/dotenv.py"
     },
     {
-      "bytes": 15792,
-      "git_blob": "406d1ceb815510bd4ece323f7882289c8d4bcccd",
+      "bytes": 15979,
+      "git_blob": "81e1d01c68c69270d29528124c32f20261aa74cd",
       "path": "grantlock/parsers/gha.py",
-      "sha256": "fdea8d2553b044132834b1652ad00224f5ceabee25f18566d49f2127af8f747c",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/gha.py"
+      "sha256": "34b2c9db81c6f8885e3fb814841b1e3ea87344437cb2a8bfe422a2e4c4426d57",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/gha.py"
     },
     {
-      "bytes": 19867,
-      "git_blob": "79c3ae6ab07cfd3c83d79032661071927f84fa94",
+      "bytes": 26805,
+      "git_blob": "136ca0ab8826594b8ab70e7469e9a58ccef8a194",
       "path": "grantlock/parsers/k8s.py",
-      "sha256": "1904dfddfff129cbb5043fd877bfe67b356bad21296c3f203e5e204877cad438",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/k8s.py"
+      "sha256": "0ccf6d57793e421b369652d558695e16fde476ca74dd73a911dc4fb235a4af22",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/k8s.py"
     },
     {
-      "bytes": 13920,
-      "git_blob": "6dca3a59f76c3a653971aa278eab713a0d9809c9",
+      "bytes": 14761,
+      "git_blob": "089e1230d2fd40164bbe527a0a8decf0d3dd2ba4",
       "path": "grantlock/parsers/mcp.py",
-      "sha256": "eb6e660446375343f608381dc8eba527643989adcf89981eac33381f4cc817b8",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/mcp.py"
+      "sha256": "14ddb6166860ed94475450a8f5deab802c8936419f524c8859a32e31ad060d40",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/mcp.py"
     },
     {
-      "bytes": 30001,
-      "git_blob": "6d0640f093fa2d02804818912380d87e77e8223a",
+      "bytes": 33737,
+      "git_blob": "875996f665d956e3eb13d12288897c610b4bd3c5",
       "path": "grantlock/parsers/terraform.py",
-      "sha256": "36d392b3a442478071947c62e8a7e0971abc6b7b02a867b316f317806a7367a3",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/parsers/terraform.py"
+      "sha256": "bb316c6ea3af016848b3aa92a003a50addb8e8d6ebe158698ff7ce3e0e138060",
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/parsers/terraform.py"
     },
     {
       "bytes": 3729,
       "git_blob": "8ca7fb3c165af301dda1ab9c2f6cc0776e34fb3a",
       "path": "grantlock/policy.py",
       "sha256": "1ee8c26290f83fee9e3327179d4c740b927ab9db2d8a059f79edcb4ea66705d3",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/policy.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/policy.py"
     },
     {
       "bytes": 3000,
       "git_blob": "9cc1bc430413638aac6353417188ca49226e8ea9",
       "path": "grantlock/sarif.py",
       "sha256": "e0b0fd5eee6f275b1f494d030e96e60ad58af31697dd2d86962c7522c9f4b7dd",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/sarif.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/sarif.py"
     },
     {
       "bytes": 18748,
       "git_blob": "7d3f146d90a62e700421cc03b84dfadcfd7d2f30",
       "path": "grantlock/schemas.py",
       "sha256": "57cbbb04d34bbc80274f4e597842e45900e9d46297483d23985d4c7cb06b0c76",
-      "source": "c4926499ccd36cb61a50305cf1a521c13e40fa85:grantlock/schemas.py"
+      "source": "35e0a5e045ddf83ba457782919b66af249f52654:grantlock/schemas.py"
     },
     {
       "bytes": 1057,
@@ -920,17 +954,17 @@
     }
   ],
   "public_release": {
-    "commit": "f275b239efcbb331148aec75e4fa1036c03d5f2c",
-    "grantlock_tree": "aa805d3dab798e9beed8940a391a85a048fa4cd5",
+    "commit": "2194ab70b3cf0c1b31ae75c4a72680bafaf89e6e",
+    "grantlock_tree": "bc49101996b492dc3865c2a535c0918c9ae735d5",
     "repo": "NagaYu/grantlock",
     "state": "released",
-    "tag": "v0.2.0"
+    "tag": "v0.3.0"
   },
   "schema": "grantlock.vendor-manifest/v1",
   "source": {
-    "commit": "c4926499ccd36cb61a50305cf1a521c13e40fa85",
+    "commit": "35e0a5e045ddf83ba457782919b66af249f52654",
     "commit_state": "committed",
-    "grantlock_tree": "aa805d3dab798e9beed8940a391a85a048fa4cd5",
+    "grantlock_tree": "bc49101996b492dc3865c2a535c0918c9ae735d5",
     "repo": "GrantLock (development, local)"
   },
   "surfaces": "2026-12",
