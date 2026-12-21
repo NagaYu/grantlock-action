@@ -3,13 +3,23 @@
 
 Built from the verdict JSON (inventory, findings, the lock draft, the evidence JSON), the inputs, and the Action's
 constants (surfaces from vendor/MANIFEST.json) only: no clock, no network, no licence state. Strings from the verdict
-JSON (file names, identity ids, messages) come from the customer's repository, so they are escaped: workflow-command
-data and properties per GitHub's rules (no new command can start inside one), Markdown table cells for '|', '<', '>'
-and line breaks.
+JSON (file names, identity ids, messages) and error messages come from the customer's repository, so they are escaped:
+workflow-command data and properties per GitHub's rules (no new command can start inside one); in the Markdown summary
+each such string is one code span (`code`, `code_cell`), inside which links, images, @-mentions, autolinks, entities
+and HTML are plain text (Action audit A-7). `cell` is for the Action's own constants and enumerated values.
+The log copy of the summary is written between `::stop-commands::` and its resume token (wrapper/__main__.py).
 """
+import hashlib
+import re
 from collections import Counter
 
 LEVEL = {"critical": "error", "warning": "warning", "note": "notice"}
+FIRST_RUN_ANNOTATION = ("No grantlock.json: nothing was checked and this run passes. A draft is in output "
+                        "lock-preview-path; review it and commit it as grantlock.json. If this change removed "
+                        "grantlock.json, the same message is shown: set require-lock: true once the lock is committed.")
+DETECTOR_ERROR_TEXT = ("The detector could not judge this tree, so the gate was not evaluated. This is never covered "
+                       "by `on-error`: a file the detector cannot read must not turn the gate off. Run "
+                       "`grantlock check` locally on the same tree to see the cause.")
 FIRST_RUN_STEPS = (
     "No `grantlock.json` in the repository yet, so nothing was checked and the run passes (exit 0).",
     "1. Download the drafted lockfile (output `lock-preview-path`; for example with actions/upload-artifact), "
@@ -45,6 +55,28 @@ def cell(s):
             .replace("\r", " ").replace("\n", " "))
 
 
+def code(s, table=False):
+    """`s` as one Markdown code span (A-7): line breaks become spaces; the backtick fence is longer than any run of
+    backticks in `s`, padded with a space when `s` starts or ends with one. In a table cell (`table`) '|' is written
+    '\\|', as GFM tables require even inside a code span."""
+    s = str(s).replace("\r", " ").replace("\n", " ")
+    fence = "`" * (max((len(x) for x in re.findall(r"`+", s)), default=0) + 1)
+    pad = " " if s.startswith("`") or s.endswith("`") or not s.strip() else ""
+    if table:
+        s = s.replace("|", "\\|")
+    return "%s%s%s%s%s" % (fence, pad, s, pad, fence)
+
+
+def code_cell(s):
+    return code(s, table=True)
+
+
+def stop_token(text):
+    """The resume token for `::stop-commands::` around the log copy of `text` (A-7): derived from `text` itself, so
+    deterministic, and not a string `text` can contain."""
+    return "grantlock-" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def annotations(result, opts):
     out = []
     for r in result["rows"]:
@@ -55,16 +87,21 @@ def annotations(result, opts):
         level = "warning" if su_warn else LEVEL.get(f["severity"], "notice")
         title = "GrantLock %s (%s)%s" % (f["class"], f["severity"], " [surfaces-update]" if su_warn else "")
         out.append(command(level, f["message"], file=f.get("file"), line=f.get("line"), title=title))
+    for r in result.get("floor_rows", []):
+        f = r["finding"]
+        title = "GrantLock %s (critical under the default policy; %s under grantlock.policy.json)" % (
+            f["class"], r["tree_severity"])
+        out.append(command("error", f["message"], file=f.get("file"), line=f.get("line"), title=title))
     return out
 
 
 def header(mode, surfaces, version):
     """surfaces is None when the run stopped before the vendor check passed."""
-    head = ["## GrantLock — `%s`" % cell(mode), ""]
+    head = ["## GrantLock — %s" % code(mode), ""]
     if surfaces is None:
         return head
     return head + ["surfaces@%s · detector grantlock %s (vendored; vendor/MANIFEST.json verified)"
-                   % (cell(surfaces), cell(version or "?")), ""]
+                   % (cell(surfaces), code(version or "?")), ""]
 
 
 def inventory_lines(inventory, aggregate_g4=True):
@@ -73,7 +110,7 @@ def inventory_lines(inventory, aggregate_g4=True):
     lines = ["**Inventory**: %d bindings, %d identities." % (len(entries), len({e["identity_id"] for e in entries}))]
     if kinds:
         lines += ["", "| component kind | bindings |", "|---|---|"]
-        lines += ["| %s | %d |" % (cell(k), n) for k, n in sorted(kinds.items())]
+        lines += ["| %s | %d |" % (code_cell(k), n) for k, n in sorted(kinds.items())]
     unowned = sum(1 for e in entries if e.get("owner") is None)
     if entries and unowned == len(entries):
         lines += ["", "No CODEOWNERS: %d bindings have no owner (G4)" % unowned]
@@ -87,20 +124,22 @@ def _finding_rows(rows):
     for r in rows:
         f = r["finding"]
         loc = "%s:%s" % (f["file"], f["line"]) if f.get("line") else f["file"]
-        out.append("| %s | %s | %s | %s | %s |" % (f["class"], f["severity"], cell(loc), cell(f["identity_id"]),
-                                                  cell(f["message"])))
+        out.append("| %s | %s | %s | %s | %s |" % (cell(f["class"]), cell(f["severity"]), code_cell(loc),
+                                                  code_cell(f["identity_id"]), code_cell(f["message"])))
     return out
 
 
 def check_summary(findings_doc, result, opts, code):
     s = findings_doc["summary"]
     rows = result["rows"]
+    floor = result.get("floor_rows", [])
     counted = [r for r in rows if r["counted"]]
     excl = [r for r in rows if r["excluded"]]
+    kept = [r for r in rows if r.get("kept")]
     su = [r for r in rows if r["surfaces_update"]]
     g4agg = [r for r in rows if r["g4_aggregated"]]
     lines = ["**Gate: %s** — %d critical finding(s) counted (exit %d)." % ("FAIL" if code else "pass",
-                                                                         len(counted), code), "",
+                                                                         len(counted) + len(floor), code), "",
              "Verdict JSON: %d critical, %d warning, %d note; lockfile %s." % (
                  s["critical"], s["warning"], s["note"],
                  "in sync" if s["lock_in_sync"] else "out of date (run `grantlock lock` to accept changes)")]
@@ -109,6 +148,14 @@ def check_summary(findings_doc, result, opts, code):
         notes.append("Left out of the gate and the annotations by `exclude-paths`: %d finding(s), %d critical "
                      "(still in the verdict JSON)." % (len(excl), sum(1 for r in excl if r["finding"]["severity"]
                                                                       == "critical")))
+    if kept:
+        notes.append("Kept in the gate although under `exclude-paths`: %d finding(s), %d critical — their identity is "
+                     "also bound outside `exclude-paths` (in this tree or in `grantlock.json`), so the grant changes a "
+                     "real identity." % (len(kept), sum(1 for r in kept if r["finding"]["severity"] == "critical")))
+    if floor:
+        notes.append("`policy-severity: floor`: %d finding(s) are critical under the default policy but not under "
+                     "`grantlock.policy.json`; they are counted (a policy in the tree cannot make the gate looser; "
+                     "`policy-severity: tree` follows the policy, like the CLI)." % len(floor))
     if su:
         notes.append("`surfaces-update`: %d G2 finding(s) whose added scopes all come from this Action's surfaces "
                      "update on a read-all / write-all binding — %s. Re-run `grantlock lock` to accept them." % (
@@ -121,20 +168,30 @@ def check_summary(findings_doc, result, opts, code):
     if s["exit_code"] != code:
         notes.append("The CLI (`grantlock check`) would exit %d on the same verdict; this Action's gate leaves out "
                      "`exclude-paths` and `surfaces-update` findings by default (`exclude-paths: \"\"` and "
-                     "`surfaces-update-g2: fail` give the CLI's result)." % s["exit_code"])
+                     "`surfaces-update-g2: fail` give the CLI's result)%s." % (
+                         s["exit_code"], "" if not floor else
+                         ", and counts what `grantlock.policy.json` lowers (`policy-severity: tree` to follow it)"))
     if notes:
         lines += [""] + ["- " + n for n in notes]
     if counted:
         lines += ["", "### Counted by the gate", ""] + _finding_rows(counted)
+    if floor:
+        lines += ["", "### Lowered by grantlock.policy.json, counted under the default policy", ""] + \
+            _finding_rows(floor)
     if su:
         lines += ["", "### surfaces-update", ""] + _finding_rows(su)
     return lines
 
 
+FIRST_RUN_REMOVED = ("If this change removed `grantlock.json`, the run looks the same: the Action cannot tell a "
+                     "removed lock from one never committed. Set `require-lock: true` once the lock is committed, and "
+                     "the run fails (exit 2) when the lock is missing.")
+
+
 def first_run_summary(inventory, lock_doc):
     return (["**First run**: %d entries drafted for `grantlock.json`." % len(lock_doc.get("entries") or []), ""]
             + list(FIRST_RUN_STEPS[:1]) + [""] + list(FIRST_RUN_STEPS[1:4]) + ["", FIRST_RUN_STEPS[4], ""]
-            + inventory_lines(inventory))
+            + [FIRST_RUN_REMOVED, ""] + inventory_lines(inventory))
 
 
 def lock_preview_summary(inventory, lock_doc):

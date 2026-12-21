@@ -18,13 +18,27 @@ Order of a run:
                         detector's; the wrapper makes none). Gate (§7.3, wrapper/gate.py): exit 1 when a critical
                         finding outside `exclude-paths` and not a `surfaces-update` G2 (with `surfaces-update-g2:
                         warn`) exists, else 0. A lock or policy the detector rejects -> 2.
-                        No lock: first run (§10): `scan` and `lock` into the output directory, guidance, exit 0.
+                        With `policy-severity: floor` (default) and a grantlock.policy.json in the tree, also
+                        `check --policy <a path that does not exist>` (= the default policy, the detector's own
+                        verdict); a finding critical under either verdict counts (Action audit A-5).
+                        No lock: first run (§10): `scan` and `lock` into the output directory, guidance, exit 0;
+                        with `require-lock: true`, exit 2 instead (A-3).
        scan             `scan` only. exit 0.
        lock-preview     `scan` and `lock --lockfile <out>/lock-preview/grantlock.json` (never the working tree). exit 0.
        evidence         `evidence --output-dir <out>/evidence` (with `--previous-lock` when given). exit 0.
                         No lock: the first-run handling of check (exit 0).
-  5. an internal error of the wrapper (an exception, a detector process that crashed or printed no verdict):
-     `on-error: warn` (default) -> a warning and exit 0; `fail` -> exit 2.
+  5. the detector could not judge the tree (Action audit A-1, A-6, A-10): an uncaught exception (launcher.CRASH_EXIT),
+     a signal, an exit code it never uses for a verdict, its own output failing its schema, or no result within
+     DETECTOR_TIMEOUT seconds -> exit 2, never covered by `on-error` (a PR must not be able to turn the gate off by
+     adding a file the detector cannot read).
+  6. an internal error of the wrapper (an exception of its own, a detector that could not be started, a detector
+     usage error, a verdict that is not the expected JSON): `on-error: warn` (default) -> a warning and exit 0;
+     `fail` -> exit 2.
+
+Before the detector runs, the tree's own control files are checked (A-3, A-9): grantlock.json and
+grantlock.policy.json must not be symbolic links, grantlock.json must be a regular file when anything has its name,
+the CODEOWNERS file the detector would read must be inside the workspace, and `previous-lock` must be a file inside the
+workspace. Each failure is an input error (exit 2).
 
 Files written, all under DIR/out (never into the working tree): grantlock-inventory.json, grantlock-findings.json,
 grantlock.sarif, lock-preview/grantlock.json, evidence/grantlock-evidence.{json,md}. Each verdict file holds the bytes
@@ -35,6 +49,7 @@ the MANIFEST's surfaces value only (I-3).
 import argparse
 import json
 import os
+import re
 import sys
 
 from . import gate, launcher, paths, render, vendor_check
@@ -42,6 +57,9 @@ from . import gate, launcher, paths, render, vendor_check
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDOR = os.path.join(HERE, "vendor")
 LOCK_FILENAME = "grantlock.json"            # = grantlock.lockfile.LOCK_FILENAME (tested)
+POLICY_FILENAME = "grantlock.policy.json"   # = grantlock.policy.POLICY_FILENAME (tested)
+CODEOWNERS_LOCATIONS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")   # = owners.CODEOWNERS_LOCATIONS
+DETECTOR_TIMEOUT = 600                      # seconds per detector command (A-10)
 FREE_MODES = ("check", "scan", "lock-preview", "evidence")
 PAID_MODES = ("org", "org-lock")
 CHOICES = {
@@ -51,14 +69,20 @@ CHOICES = {
     "surfaces_update_g2": ("warn", "fail"),
     "on_error": ("warn", "fail"),
     "on_licence_loss": ("report", "fail"),
+    "require_lock": ("false", "true"),
+    "policy_severity": ("floor", "tree"),
 }
 DEFAULTS = {"mode": "check", "sarif": "true", "g4_annotations": "aggregate", "surfaces_update_g2": "warn",
-            "on_error": "warn", "on_licence_loss": "report"}
+            "on_error": "warn", "on_licence_loss": "report", "require_lock": "false", "policy_severity": "floor"}
 FAIL_ON_FREE = ("", "critical")
 ENV = {"mode": "GL_MODE", "sarif": "GL_SARIF", "exclude_paths": "GL_EXCLUDE_PATHS",
        "g4_annotations": "GL_G4_ANNOTATIONS", "surfaces_update_g2": "GL_SURFACES_UPDATE_G2", "fail_on": "GL_FAIL_ON",
        "on_error": "GL_ON_ERROR", "on_licence_loss": "GL_ON_LICENCE_LOSS", "previous_lock": "GL_PREVIOUS_LOCK",
-       "licence_key_given": "GL_LICENCE_KEY_GIVEN"}
+       "licence_key_given": "GL_LICENCE_KEY_GIVEN", "require_lock": "GL_REQUIRE_LOCK",
+       "policy_severity": "GL_POLICY_SEVERITY"}
+# the detector's own documents: a schema violation of one of these is the detector's failure, not the user's input
+# (A-6). A rejected lock or policy names its file instead ("grantlock.json ...", "grantlock.policy.json ...").
+OWN_SCHEMA_ERROR = re.compile(r"^(?:internal error: )?grantlock\.(?:inventory|lock|findings|evidence) schema violation")
 OUTPUT_KEYS = ("exit-code", "gate", "surfaces", "licence-state", "inventory-path", "findings-path", "sarif-path",
                "lock-preview-path", "evidence-dir", "org-graph-path", "org-lock-path", "org-trend-path")
 FILES = {"inventory": "grantlock-inventory.json", "findings": "grantlock-findings.json", "sarif": "grantlock.sarif",
@@ -69,8 +93,12 @@ class InputError(Exception):
     """The Action's or the detector's input is wrong (exit 2)."""
 
 
+class DetectorError(Exception):
+    """The detector could not judge the tree (exit 2; never covered by on-error). Action audit A-1, A-6, A-10."""
+
+
 class InternalError(Exception):
-    """The wrapper or the detector process misbehaved (on-error)."""
+    """The wrapper misbehaved (on-error)."""
 
 
 def read_inputs(env):
@@ -109,13 +137,26 @@ class Run:
 
     # --- ③ detect -------------------------------------------------------------------------------------------------
     def detect(self, args, codes):
-        res = self.runner(VENDOR, args, python=self.python, environ=self.env, temp_parent=self.work)
-        if res["code"] == 2 and res["message"].startswith("error: ") and not res["stdout"]:
-            raise InputError("grantlock %s: %s" % (args[0], res["message"][len("error: "):]))
-        if res["code"] not in codes:
-            raise InternalError("grantlock %s exited %s%s" % (args[0], res["code"],
-                                                              (": " + res["message"]) if res["message"] else ""))
-        return res
+        res = self.runner(VENDOR, args, python=self.python, environ=self.env, temp_parent=self.work,
+                          timeout=DETECTOR_TIMEOUT)
+        code, msg = res["code"], res["message"]
+        said = (": " + msg) if msg else ""
+        if res.get("timed_out"):
+            raise DetectorError("grantlock %s gave no result within %d seconds" % (args[0], DETECTOR_TIMEOUT))
+        if code == 2 and msg.startswith("error: ") and not res["stdout"]:
+            if OWN_SCHEMA_ERROR.match(msg[len("error: "):]):
+                raise DetectorError("grantlock %s: its own output failed its schema: %s"
+                                    % (args[0], msg[len("error: "):]))
+            raise InputError("grantlock %s: %s" % (args[0], msg[len("error: "):]))
+        if code in codes:
+            return res
+        if code is None:
+            raise InternalError("grantlock %s%s" % (args[0], said))
+        if code == 2:     # argparse: the wrapper passed arguments the detector does not take
+            raise InternalError("grantlock %s exited 2 (usage)%s" % (args[0], said))
+        what = ("crashed (uncaught exception)" if code == launcher.CRASH_EXIT else
+                "was stopped by signal %d" % -code if code < 0 else "exited %s" % code)
+        raise DetectorError("grantlock %s %s%s" % (args[0], what, said))
 
     def _doc(self, data, document, what):
         try:
@@ -154,26 +195,80 @@ class Run:
         self.outputs["lock-preview-path"] = p
         return doc
 
-    # --- modes ------------------------------------------------------------------------------------------------------
-    def has_lock(self):
-        return os.path.isfile(os.path.join(self.ws, LOCK_FILENAME))   # check.py's own test
+    # --- the tree's control files (A-3, A-9) --------------------------------------------------------------------------
+    def inside_ws(self, path):
+        real_ws = os.path.realpath(self.ws)
+        try:
+            return os.path.commonpath([real_ws, os.path.realpath(path)]) == real_ws
+        except ValueError:      # another drive (Windows)
+            return False
 
+    def check_tree(self):
+        """Before any detector command: the policy is not a link; the CODEOWNERS file the detector reads (the first
+        of CODEOWNERS_LOCATIONS that is a file and not a link) is inside the workspace."""
+        pp = os.path.join(self.ws, POLICY_FILENAME)
+        if os.path.islink(pp):
+            raise InputError("%s is a symbolic link; commit the policy file itself (a link can point outside the "
+                             "repository)" % POLICY_FILENAME)
+        for loc in CODEOWNERS_LOCATIONS:
+            p = os.path.join(self.ws, *loc.split("/"))
+            if os.path.isfile(p) and not os.path.islink(p):
+                if not self.inside_ws(p):
+                    raise InputError("%s leads outside the workspace (a directory on its path is a symbolic link)"
+                                     % loc)
+                break
+
+    def has_lock(self):
+        """True when <tree>/grantlock.json is a regular file. A link (even to a file) or anything else under that name
+        is an input error: it is not a missing lock (A-3) and a link can point outside the repository (A-9)."""
+        p = os.path.join(self.ws, LOCK_FILENAME)
+        if os.path.islink(p):
+            raise InputError("%s is a symbolic link; commit the lockfile itself" % LOCK_FILENAME)
+        if os.path.lexists(p) and not os.path.isfile(p):
+            raise InputError("%s is not a regular file" % LOCK_FILENAME)
+        if not os.path.lexists(p) and self.opts["require_lock"] == "true":
+            raise InputError("no %s at the repository root, and require-lock is true (a change that removes the lock "
+                             "is not a first run)" % LOCK_FILENAME)
+        return os.path.isfile(p)
+
+    # --- modes ------------------------------------------------------------------------------------------------------
     def first_run(self):
         inv = self.scan()
         lock_doc = self.lock_preview()
-        self.emit(render.command("notice", "No grantlock.json yet: drafted one (output lock-preview-path). Review it "
-                                 "and commit it as grantlock.json; this run passes.", title="GrantLock first run"))
+        self.emit(render.command("warning", render.FIRST_RUN_ANNOTATION, title="GrantLock first run"))
         self.lines += render.first_run_summary(inv, lock_doc)
         return gate.EXIT_PASS
+
+    def check_json(self, extra):
+        res = self.detect(["check", "--repo", self.ws] + extra + ["--format", "json"], (0, 1))
+        doc = self._doc(res["stdout"], "grantlock.findings", "check output")
+        if (doc.get("summary") or {}).get("exit_code") != res["code"]:
+            raise InternalError("grantlock check exit code %s disagrees with its findings JSON" % res["code"])
+        return res, doc
+
+    def default_policy_doc(self):
+        """A-5: with `policy-severity: floor` and a policy in the tree, the verdict under the default policy, from the
+        detector itself (`--policy` naming a file that does not exist = the default policy). None otherwise."""
+        if self.opts["policy_severity"] != "floor" or not os.path.isfile(os.path.join(self.ws, POLICY_FILENAME)):
+            return None
+        none = os.path.join(self.work, "default-policy", POLICY_FILENAME)
+        if os.path.lexists(none) or os.path.lexists(os.path.dirname(none)):
+            raise InternalError("the default-policy path exists: %s" % none)
+        return self.check_json(["--policy", none])[1]
+
+    def read_lock(self):
+        """The committed lock (already accepted by the detector's check), for the exclude-paths rule (A-4)."""
+        try:
+            with open(os.path.join(self.ws, LOCK_FILENAME), "rb") as fh:
+                return self._doc(fh.read(), "grantlock.lock", LOCK_FILENAME)
+        except OSError:
+            raise InternalError("%s could not be read again" % LOCK_FILENAME) from None
 
     def mode_check(self):
         if not self.has_lock():
             return self.first_run()
         inv = self.scan()
-        fres = self.detect(["check", "--repo", self.ws, "--format", "json"], (0, 1))
-        doc = self._doc(fres["stdout"], "grantlock.findings", "check output")
-        if (doc.get("summary") or {}).get("exit_code") != fres["code"]:
-            raise InternalError("grantlock check exit code %s disagrees with its findings JSON" % fres["code"])
+        fres, doc = self.check_json([])
         self.outputs["findings-path"] = self._write("findings", fres["stdout"])
         if self.opts["sarif"] == "true":
             sres = self.detect(["check", "--repo", self.ws, "--format", "sarif"], (0, 1))
@@ -184,7 +279,7 @@ class Run:
             if sdoc.get("version") != "2.1.0":
                 raise InternalError("SARIF output is not SARIF 2.1.0")
             self.outputs["sarif-path"] = self._write("sarif", sres["stdout"])
-        result = gate.classify(doc, inv, self.opts)
+        result = gate.classify(doc, inv, self.opts, lock=self.read_lock(), default_doc=self.default_policy_doc())
         code = gate.exit_code(result)
         for line in render.annotations(result, self.opts):
             self.emit(line)
@@ -212,6 +307,8 @@ class Run:
             prev = os.path.normpath(raw if os.path.isabs(raw) else os.path.join(self.ws, raw))
             if not os.path.isfile(prev):
                 raise InputError("previous-lock: %s is not a file" % raw)
+            if not self.inside_ws(prev):     # A-9: "a path in the workspace" (action.yml, README)
+                raise InputError("previous-lock: %s is outside the workspace" % raw)
             args += ["--previous-lock", prev]
         self.detect(args, (0,))
         ev_dir = os.path.join(self.out_dir, FILES["evidence"])
@@ -235,7 +332,10 @@ class Run:
         self.outputs["surfaces"] = ("surfaces@" + surfaces) if surfaces else ""
         body = render.header(mode, surfaces, self.version) + self.lines
         text = "\n".join(body) + "\n"
-        self.out.write(text)
+        # the log copy of the summary: no line of it is a workflow command, old (`##[...]`) or new (`::...`), wherever
+        # it appears in the line (A-7). The token is the summary's own sha256, which the summary cannot contain.
+        token = render.stop_token(text)
+        self.out.write("::stop-commands::%s\n%s::%s::\n" % (token, text, token))
         sp = self.env.get("GITHUB_STEP_SUMMARY")
         if sp:
             with open(sp, "a", encoding="utf-8") as fh:
@@ -257,7 +357,7 @@ def run(work, env, runner=launcher.run, python=None, out=None):
     if problems:
         for p in problems:
             r.emit(render.command("error", p, title="GrantLock input"))
-        r.lines.append("**Input error** (exit 2): " + "; ".join(render.cell(p) for p in problems))
+        r.lines.append("**Input error** (exit 2): " + "; ".join(render.code(p) for p in problems))
         return r.finish(gate.EXIT_INPUT, mode, None)
     if mode in PAID_MODES:
         msg = ("mode %s is provided in Phase 2b (paid, with a licence) and is not available in this version of the "
@@ -280,23 +380,30 @@ def run(work, env, runner=launcher.run, python=None, out=None):
     if not ws or not os.path.isdir(ws):
         msg = "GITHUB_WORKSPACE is not a directory: %r" % ws
         r.emit(render.command("error", msg, title="GrantLock input"))
-        r.lines.append("**Input error** (exit 2): " + render.cell(msg))
+        r.lines.append("**Input error** (exit 2): " + render.code(msg))
         return r.finish(gate.EXIT_INPUT, mode, surfaces)
     r.ws = os.path.abspath(ws)
     try:
+        r.check_tree()
         code = {"check": r.mode_check, "scan": r.mode_scan, "lock-preview": r.mode_lock_preview,
                 "evidence": r.mode_evidence}[mode]()
     except InputError as e:
         r.emit(render.command("error", str(e), title="GrantLock input"))
-        r.lines.append("**Input error** (exit 2): " + render.cell(e))
+        r.lines.append("**Input error** (exit 2): " + render.code(e))
         code = gate.EXIT_INPUT
         r.outputs["gate"] = ""
-    except Exception as e:  # noqa: BLE001  (§7.3: every internal error goes through on-error)
+    except DetectorError as e:
+        r.emit(render.command("error", str(e), title="GrantLock detector"))
+        r.lines.append("**Detector error** (exit 2): " + render.code(e))
+        r.lines += ["", render.DETECTOR_ERROR_TEXT]
+        code = gate.EXIT_INPUT
+        r.outputs["gate"] = ""
+    except Exception as e:  # noqa: BLE001  (§7.3: every internal error of the wrapper goes through on-error)
         msg = "internal error (%s): %s" % (type(e).__name__, e)
         warn = opts["on_error"] == "warn"
         r.emit(render.command("warning" if warn else "error", msg, title="GrantLock"))
         r.lines.append("**%s** — %s (`on-error: %s`, exit %d)." % (
-            "Internal error, reported as a warning" if warn else "Internal error", render.cell(msg),
+            "Internal error, reported as a warning" if warn else "Internal error", render.code(msg),
             opts["on_error"], 0 if warn else 2))
         code = gate.EXIT_PASS if warn else gate.EXIT_INPUT
         r.outputs["gate"] = ""

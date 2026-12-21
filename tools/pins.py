@@ -16,9 +16,9 @@ BASELINE_GRANTLOCK_TREE = "058b1bafec598115f14059b582d96d02ed83d64b"
 BASELINE_NOTE = "public v1; GATE 2 FAIL (holdout v2), fix round 2 applied, not re-gated"
 
 # The exception commit's grantlock/ = baseline + E-1 + E-2 (T-0 report §5.3) + E-3 (D-061, BUSINESS-PHASE2-1 §7)
-# + E-4 (0.3.0, D-076). Before E-3 the tree was d7b5aea1170c3ccf6cc0b447d995f2447dc0c40f; after E-3 (v0.2.0) it was
-# aa805d3dab798e9beed8940a391a85a048fa4cd5.
-SOURCE_GRANTLOCK_TREE = "bc49101996b492dc3865c2a535c0918c9ae735d5"
+# + E-4 (0.3.0, D-076) + E-5 (0.3.1, D-080). Before E-3 the tree was d7b5aea1170c3ccf6cc0b447d995f2447dc0c40f; after
+# E-3 (v0.2.0) it was aa805d3dab798e9beed8940a391a85a048fa4cd5; after E-4 (v0.3.0) bc49101996b492dc3865c2a535c0918c9ae735d5.
+SOURCE_GRANTLOCK_TREE = "fabfd77b9290b9c8827754f460c2a1fb5d94e49f"
 GRANTLOCK_FILES = 21
 
 # The exceptions apply in order (D-076): each one's baseline_blobs are the blobs as the previous exceptions left them
@@ -64,6 +64,44 @@ EXCEPTIONS = (
                "grantlock/parsers/terraform.py": "875996f665d956e3eb13d12288897c610b4bd3c5"},
      "reason": "release 0.3.0: fix round 3 (DECISIONS D-062 to D-065) and fix round 4 (D-069 to D-072), the detector "
                "scored on sealed holdout v4 (8c79212, D-075), plus __version__ 0.2.0 -> 0.3.0; DECISIONS D-076"},
+    {"id": "E-5",
+     "paths": ["grantlock/__init__.py", "grantlock/check.py", "grantlock/cli.py", "grantlock/evidence.py",
+               "grantlock/inventory.py", "grantlock/lockfile.py", "grantlock/model.py",
+               "grantlock/parsers/common.py", "grantlock/parsers/compose.py",
+               "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py", "grantlock/parsers/mcp.py",
+               "grantlock/parsers/terraform.py", "grantlock/policy.py", "grantlock/sarif.py"],
+     "baseline_blobs": {"grantlock/__init__.py": "fcaa862174bd248c6e68e653962c63fd7d0c6241",
+                        "grantlock/check.py": "93e7234973056ca3062b239f921d942e7d0a7897",
+                        "grantlock/cli.py": "c3e9b661ef5780aa62debbe6b3f2e8847d0dc063",
+                        "grantlock/evidence.py": "992c821f5ed54b97fe8afae0f51ce1a00167a7ad",
+                        "grantlock/inventory.py": "b4e51fad8287e0a012c135f3c9fdba46ed16a3e4",
+                        "grantlock/lockfile.py": "7a13c5a138169b5ec21597aa58b10601c08983ad",
+                        "grantlock/model.py": "7290876d4fef3b18bb54a59424919f0b61c312de",
+                        "grantlock/parsers/common.py": "c5a0a0e3f054813ed9997c577cdac00a84763e26",
+                        "grantlock/parsers/compose.py": "4b2b767cc987ec6b38ddfab54275e8c89eca17c1",
+                        "grantlock/parsers/gha.py": "81e1d01c68c69270d29528124c32f20261aa74cd",
+                        "grantlock/parsers/k8s.py": "136ca0ab8826594b8ab70e7469e9a58ccef8a194",
+                        "grantlock/parsers/mcp.py": "089e1230d2fd40164bbe527a0a8decf0d3dd2ba4",
+                        "grantlock/parsers/terraform.py": "875996f665d956e3eb13d12288897c610b4bd3c5",
+                        "grantlock/policy.py": "8ca7fb3c165af301dda1ab9c2f6cc0776e34fb3a",
+                        "grantlock/sarif.py": "9cc1bc430413638aac6353417188ca49226e8ea9"},
+     "blobs": {"grantlock/__init__.py": "db9e725fa57b1c05af82a2a457458b09f3fcfeb5",
+               "grantlock/check.py": "2419a833efaccc1b40fbc27fece4e516ecb5838b",
+               "grantlock/cli.py": "dd83bef60c4bbbf48f7d98e2108b19ac0f586add",
+               "grantlock/evidence.py": "01c22fd5e41999e610cc6f7ce91a7acab59f1dc2",
+               "grantlock/inventory.py": "fc0cf98e0123127b7e557117bd44d83f7e4747be",
+               "grantlock/lockfile.py": "26bd3b7b16fd09aecef054c169f3409b4fae6c60",
+               "grantlock/model.py": "34dc7037c29d0f9ba226584aff101c5b674812e9",
+               "grantlock/parsers/common.py": "b694df0ebb1bfca26e4fe378609e6d3829c949ed",
+               "grantlock/parsers/compose.py": "9114cfaaace088687620f63911e6422c53b7bb41",
+               "grantlock/parsers/gha.py": "b5892b062cc74461604eb386361cd2fa8fe2c354",
+               "grantlock/parsers/k8s.py": "a34ad218f356c1637189c455db44fbcdbdec4628",
+               "grantlock/parsers/mcp.py": "2cacfa9e787b3dcf7da558282a9bfe65e0b81f8b",
+               "grantlock/parsers/terraform.py": "69c183b0afaff48d63b1e2083b208d16c83dd6a8",
+               "grantlock/policy.py": "6d1b2c389674390b150fe70fbcfb61fff1f48d2b",
+               "grantlock/sarif.py": "fd8827f31576f25d58d8837c840699cdc83353a4"},
+     "reason": "release 0.3.1: the Action audit's detector fixes A-1, A-2, A-6, A-8, A-9, A-10 (DECISIONS D-078; "
+               "verdicts unchanged), plus __version__ 0.3.0 -> 0.3.1; DECISIONS D-080"},
 )
 
 SURFACES = "2026-12"
@@ -72,7 +110,8 @@ SURFACES = "2026-12"
 # tree above; build_vendor.py checks both values against the public clone before writing MANIFEST public_release.
 # None before the first publication.
 # 0.3.0 (2026-12-12, D-076): v0.2.0 was {"commit": "f275b239efcbb331148aec75e4fa1036c03d5f2c", "tag": "v0.2.0"}.
-PUBLIC_RELEASE = {"commit": "2194ab70b3cf0c1b31ae75c4a72680bafaf89e6e", "tag": "v0.3.0"}
+# 0.3.1 (2026-12-21, D-080): v0.3.0 was {"commit": "2194ab70b3cf0c1b31ae75c4a72680bafaf89e6e", "tag": "v0.3.0"}.
+PUBLIC_RELEASE = {"commit": "7f52a27a4e05530a2f9c935212e16673b8f9bd5a", "tag": "v0.3.1"}
 
 # vendor/LICENSE: the public repository's LICENSE (record copy), read from the local clone's object database.
 PUBLIC_LICENSE_COMMIT = BASELINE_COMMIT

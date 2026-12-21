@@ -49,9 +49,17 @@ inputs:
     required: false
     default: ''
   on-error:
-    description: 'warn (default): an internal wrapper error is a warning and the step exits 0. A vendor MANIFEST mismatch is never covered by this: it always exits 2 without running the detector (§7.3).'
+    description: 'warn (default): an internal wrapper error is a warning and the step exits 0. Never covered by this: a vendor MANIFEST mismatch (exit 2 without running the detector, §7.3) and a detector that could not judge the tree (it crashed, was stopped, timed out or failed its own schema: exit 2).'
     required: false
     default: 'warn'
+  require-lock:
+    description: 'false (default): no grantlock.json is a first run (exit 0, §10). true: no grantlock.json is an input error (exit 2), so a change that removes the lock fails. Set it once the lock is committed.'
+    required: false
+    default: 'false'
+  policy-severity:
+    description: 'mode check: floor (default): with a grantlock.policy.json in the tree, a finding critical under the default policy is counted even if the tree''s policy lowers it (the policy can make the gate stricter, not looser). tree: the gate follows the tree''s policy, like the CLI.'
+    required: false
+    default: 'floor'
   on-licence-loss:
     description: 'report (default): when the licence is lost, org falls back to a report-only check. fail: the step fails. §8.3.'
     required: false
@@ -98,7 +106,7 @@ inputs:
     default: ''
 outputs:
   exit-code:
-    description: 'The Action''s exit code under §7.3 (0 pass, 1 gate failed, 2 input error or vendor mismatch).'
+    description: 'The Action''s exit code under §7.3 (0 pass, 1 gate failed, 2 input error, detector error or vendor mismatch).'
     value: ${{ steps.run.outputs.exit-code }}
   gate:
     description: '"pass" or "fail" (empty when the gate could not be evaluated).'
@@ -159,6 +167,8 @@ runs:
         GL_ON_ERROR: ${{ inputs.on-error }}
         GL_ON_LICENCE_LOSS: ${{ inputs.on-licence-loss }}
         GL_PREVIOUS_LOCK: ${{ inputs.previous-lock }}
+        GL_REQUIRE_LOCK: ${{ inputs.require-lock }}
+        GL_POLICY_SEVERITY: ${{ inputs.policy-severity }}
         GL_LICENCE_KEY_GIVEN: ${{ inputs.licence-key != '' }}
       run: |
         "${{ steps.py.outputs.python-path }}" -E -s -B -X utf8 -m wrapper run --work "${{ steps.init.outputs.work }}"

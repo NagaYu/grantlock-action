@@ -94,7 +94,7 @@ MUTANTS = (
     ("M29", "first-run summary without the README sentence", "wrapper/render.py",
      '+ ["", FIRST_RUN_STEPS[4], ""]', '+ [""]', "TestModes"),
     ("M30", "check exit code not cross-checked with the findings JSON", "wrapper/__main__.py",
-     'if (doc.get("summary") or {}).get("exit_code") != fres["code"]:', "if False:", "TestExitCodes"),
+     'if (doc.get("summary") or {}).get("exit_code") != res["code"]:', "if False:", "TestExitCodes"),
     ("M31", "detector started without UTF-8 mode (Windows code page)", "wrapper/launcher.py",
      'return [python, "-E", "-s", "-B", "-X", "utf8", "-c"', 'return [python, "-E", "-s", "-B", "-c"',
      "TestWindowsStdio or TestLauncher"),

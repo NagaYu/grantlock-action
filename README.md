@@ -13,7 +13,8 @@ The free Action runs every check on one repository, gates CI on new critical cha
 evidence pack. It reads only the checked-out files and makes no network request of its own.
 
 Disclosure: GrantLock failed its sealed GATE 2 (holdout v2: 5 of 16 clean cases had false positives against a 5%
-limit; recall was within the bar), and GATE 2 stays failed. The detector in this version (0.3.0) then failed one new
+limit; recall was within the bar), and GATE 2 stays failed. The detection rules in this version (detector 0.3.1,
+the same rules as 0.3.0) then failed one new
 sealed corpus (holdout v3: inline-secret recall 7/10) and passed the next (holdout v4), with one case to spare in two
 classes; neither corpus was written by an independent author. Details:
 [Accuracy record](#accuracy-record-gate-2-is-fail-disclosed).
@@ -60,9 +61,11 @@ jobs:
 ```
 
 1. **First run.** With no `grantlock.json` in the repository, the Action drafts one (output `lock-preview-path`; the
-   upload step above keeps it as an artifact) and **passes**. Nothing is checked yet.
+   upload step above keeps it as an artifact) and **passes** with a warning. Nothing is checked yet.
 2. **Review and commit.** Every identity, scope and owner in the draft is what the repository runs as today. Commit
-   it as `grantlock.json` at the repository root (or run `grantlock lock` in your checkout and commit that).
+   it as `grantlock.json` at the repository root (or run `grantlock lock` in your checkout and commit that). Then
+   set `require-lock: true`: without it, a pull request that deletes `grantlock.json` is treated as a first run and
+   passes (see [What a pull request can change](#what-a-pull-request-can-change)).
 3. **From then on**, `mode: check` compares the checkout with the committed `grantlock.json`. To accept a change in
    grants, a person runs `grantlock lock` again and commits the lockfile diff; that diff is the review surface. The
    Action never writes into your working tree.
@@ -80,6 +83,10 @@ and evidence pack still contain every finding.
   leading `./` is dropped. Matching is per path segment and case-sensitive: `**` is zero or more whole segments (a
   trailing `/**` is everything inside the directory), `*`, `?` and `[...]` match within one segment. An absolute
   pattern, a backslash, a `.` or `..` segment, or `**` alone is an input error (exit 2).
+- **Not excluded: grants to real identities.** A finding under `exclude-paths` still counts when its identity is also
+  bound outside `exclude-paths`, in the checkout or in `grantlock.json` — for example a Kubernetes binding placed in
+  `deploy/test/` that gives `cluster-admin` to a production ServiceAccount declared in `deploy/prod/`. The job summary
+  gives the number of such findings. Fixtures that define their own identities stay excluded.
 - **Limit:** the detector still sees the excluded files. If a fixture and a real file use the same identity, the real
   file's side can get a G5 (shared identity) finding, and it is not excluded.
 
@@ -105,8 +112,10 @@ run nothing.
 | `g4-annotations` | `aggregate` | `aggregate`: when no binding has an owner (no CODEOWNERS), the G4 findings become one summary line instead of one annotation each. `each`: one annotation per G4 finding |
 | `surfaces-update-g2` | `warn` | `warn`: a G2 caused only by this Action's surfaces table update is marked `surfaces-update` and not counted by the gate ([below](#after-a-surfaces-update)). `fail`: counted like any G2 |
 | `fail-on` | `` (empty) | `mode: check`: empty or `critical`, both meaning "critical findings fail the run". Any other value is an input error |
-| `on-error` | `warn` | An internal error of the wrapper: `warn` reports it and exits 0; `fail` exits 2. A bundle mismatch is never covered by this |
-| `previous-lock` | `` (empty) | `mode: evidence`: an earlier `grantlock.json` in the workspace, for the lock-difference summary |
+| `on-error` | `warn` | An internal error of the wrapper: `warn` reports it and exits 0; `fail` exits 2. Never covered by this: a bundle mismatch, and a detector that could not judge the tree (both exit 2) |
+| `require-lock` | `false` | `false`: no `grantlock.json` is a first run (exit 0). `true`: no `grantlock.json` is an input error (exit 2), so a change that deletes the lock fails. Set it once the lock is committed |
+| `policy-severity` | `floor` | `mode: check` with a `grantlock.policy.json` in the checkout. `floor`: a finding that is critical under the default policy counts even if the policy lowers it; the policy can make the gate stricter, not looser. `tree`: the gate follows the policy, like the CLI |
+| `previous-lock` | `` (empty) | `mode: evidence`: an earlier `grantlock.json` in the workspace (a path that leads outside it is an input error), for the lock-difference summary |
 
 Inputs of the paid modes, not used in this version: `licence-key` (accepted, never used and never passed to the
 detector; the run is free), `on-licence-loss`, `repos`, `repos-file`, `max-repos`, `org-baseline`, `org-policy`,
@@ -135,31 +144,57 @@ endings in the system code page and can fail on non-ASCII names. To upload the
 SARIF to code scanning, pass `sarif-path` to `github/codeql-action/upload-sarif`, which needs
 `security-events: write` in that job.
 
+File paths with a space, `#`, `%`, `,`, `:` or a line break are percent-encoded in the SARIF `uri`, and each
+location in `grantlock-evidence.md` is a code span, so a `|` or a backtick in a path does not break the table row.
+This holds from `v1.1.1` (detector 0.3.1); with detector 0.3.0 (`v1.1.0`) and earlier, such a SARIF `uri` was not
+encoded (code scanning could place the result wrongly or reject the upload; not tried) and such an evidence row could
+break.
+
 ## Exit codes
 
 | Situation | Action |
 |---|---|
 | `mode: check`: at least one critical finding outside `exclude-paths` and not a `surfaces-update` G2 | 1 |
 | `mode: check`: otherwise | 0 |
-| `mode: check` or `evidence` with no `grantlock.json` (first run) | 0 |
+| `mode: check` or `evidence` with no `grantlock.json` (first run) | 0 (2 with `require-lock: true`) |
 | `mode: scan`, `lock-preview`, `evidence` | 0 |
-| Input error: an invalid input value, a lock or policy file the detector rejects, a missing `previous-lock` file | 2 |
+| Input error: an invalid input value, a lock or policy file the detector rejects, a `grantlock.json` or `grantlock.policy.json` that is a symbolic link, a `grantlock.json` that is not a regular file, a CODEOWNERS file that leads outside the workspace, a missing `previous-lock` file or one outside the workspace | 2 |
+| The detector could not judge the tree: it crashed on a file (an internal error, exit 3 from the detector, or an uncaught exception), was stopped, gave no result within 10 minutes, or its own output failed its schema | 2 (never covered by `on-error`) |
 | `mode: org` or `org-lock` in this version | 2 |
 | The bundled detector does not match `vendor/MANIFEST.json` | 2 (the detector is not run) |
-| Internal error of the wrapper | 0 with a warning (`on-error: warn`), 2 with `on-error: fail` |
+| Internal error of the wrapper itself | 0 with a warning (`on-error: warn`), 2 with `on-error: fail` |
 
 ### The CLI and the Action can exit differently
 
-The gate is the CLI's gate, read from the same findings JSON, with three differences by default:
+The gate is the CLI's gate, read from the same findings JSON, with four differences by default:
 
 | | `grantlock check` (CLI) | The Action |
 |---|---|---|
-| No `grantlock.json` | 2 (`MissingLockfile`) | 0, with a drafted lockfile (first run) |
-| A critical finding under `exclude-paths` | counted (1) | not counted |
+| No `grantlock.json` | 2 (`MissingLockfile`) | 0, with a drafted lockfile (first run); 2 with `require-lock: true` |
+| A critical finding under `exclude-paths` | counted (1) | not counted, unless its identity is also bound outside `exclude-paths` |
 | A `surfaces-update` G2 | counted (1) | not counted (`surfaces-update-g2: warn`) |
+| A critical finding that `grantlock.policy.json` lowers | not counted (the policy applies) | counted (`policy-severity: floor`) |
 
-With `exclude-paths: ""` and `surfaces-update-g2: fail`, a run with a lock exits as the CLI does. When the two
-differ, the job summary says so and gives the CLI's exit code.
+With `exclude-paths: ""` and `surfaces-update-g2: fail` (and `policy-severity: tree` when the checkout has a policy),
+a run with a lock exits as the CLI does. When the two differ, the job summary says so and gives the CLI's exit code.
+When the detector cannot judge the tree (an internal error), the bundled CLI 0.3.1 exits 3 with a traceback and prints
+no verdict; the Action reports a detector error and exits 2. (CLI 0.3.0 and earlier exited 1 in that case, the code of
+a critical finding.)
+
+### What a pull request can change
+
+Under `on: pull_request` the checkout — `grantlock.json`, `grantlock.policy.json`, CODEOWNERS and the workflow file
+that runs this Action — is the pull request's version. The Action reads the lock and the policy from it, as the CLI
+does, so a change to them is part of the change under review:
+
+- **Deleting `grantlock.json`** looks like a first run and passes, unless `require-lock: true` is set. A
+  `grantlock.json` that is a directory or a symbolic link always fails (exit 2).
+- **Adding or editing `grantlock.policy.json`** cannot lower the gate below the default policy while
+  `policy-severity: floor` (the default) is set; it can raise it.
+- **Editing the workflow** can change these inputs or remove the step. The Action cannot see that.
+
+Review rules on these files (for example CODEOWNERS entries for `grantlock.json`, `grantlock.policy.json` and
+`.github/workflows/`) are what make a change to them visible to a person; the lockfile diff is the review surface.
 
 ## What is recorded — and what never is
 
@@ -226,9 +261,29 @@ The detector reads the surfaces listed in `SURFACES.md` (`surfaces@2026-12`), wi
   `.git`, `node_modules`, `.venv`, `venv`, `__pycache__`, `dist`, `build`, `vendor`, `.tox`, `.mypy_cache`,
   `.pytest_cache`, `target`, `.next` and `.terraform` anywhere in the tree (your own `vendor/` directory included).
 
+### After the update to `v1.1.1` (detector 0.3.1)
+
+`v1.1.1` bundles detector 0.3.1 and changes the wrapper. Detector 0.3.1 changes no detection rule: against a
+`grantlock.json` made by 0.3.0 it reports the same findings (`generator.version` in every output now reads `0.3.1`),
+so the lockfile does not need to be re-made. What can change the result of a run that passed with `v1.1.0`:
+
+| Change | Effect |
+|---|---|
+| A configuration file the detector could not read (a value of the wrong type, deep nesting, an empty name) | 0.3.0 crashed, and the Action exited 0 with a warning (`on-error: warn`, the default). 0.3.1 reads it, so the run gets a verdict, which can be 1 |
+| A detector error (it crashed, was stopped, timed out, or its output failed its schema) | always exit 2; `on-error: warn` no longer turns it into 0 |
+| A `grantlock.policy.json` in the checkout that lowers a critical finding | counted by default (`policy-severity: floor`); `policy-severity: tree` restores the earlier behaviour |
+| A finding under `exclude-paths` whose identity is also bound outside them | counted |
+| A `production_patterns` entry that can backtrack exponentially | refused by the detector (exit 2); rewrite it without the nesting |
+| `grantlock.json` or `grantlock.policy.json` that is a symbolic link or nested too deeply, a `grantlock.json` that is a directory or not UTF-8, a CODEOWNERS file that leads outside the workspace, a `previous-lock` outside the workspace | exit 2 |
+| No `grantlock.json` | still a first run (exit 0), now with a warning; `require-lock: true` makes it exit 2 |
+| A SARIF `uri` or evidence row for a path with special characters | encoded (above); code scanning may treat such a result as a new location |
+
+To stay on `v1.1.0` for now, pin the Action to its commit, `27e15bb82353c87e0d24035365e0c8247264fcd6`, instead of
+`@v1`.
+
 ### After the detector update to 0.3.0 (one-time findings)
 
-This version (`v1.1.0`) bundles detector 0.3.0; the first release bundled 0.2.0. 0.3.0 reads things 0.2.0 did not,
+`v1.1.0` bundled detector 0.3.0; the first release bundled 0.2.0. 0.3.0 reads things 0.2.0 did not,
 and so the first `check` against a `grantlock.json` written by 0.2.0 can report findings once:
 
 | Configuration | Reported once | Afterwards |
@@ -242,8 +297,8 @@ and so the first `check` against a `grantlock.json` written by 0.2.0 can report 
 
 G7 is critical in production, and G3 is critical in production when newly introduced, so the gate can fail once on
 the upgrade. Re-make the lockfile with this version (`mode: lock-preview`, or `grantlock lock` from release
-`v0.3.0`), review the diff and commit it. To stay on the previous
-detector for now, pin the Action to the first release's commit, `68e7707dd9b86ff3fcb5da51c8afc27b0c872088`,
+`v0.3.0` or later), review the diff and commit it. To stay on detector 0.2.0
+for now, pin the Action to the first release's commit, `68e7707dd9b86ff3fcb5da51c8afc27b0c872088`,
 instead of `@v1`.
 
 ### After a surfaces update
@@ -262,11 +317,15 @@ audit, an attestation or evidence of compliance with either framework.
 ## Accuracy record: GATE 2 is FAIL (disclosed)
 
 The detector in this Action is the published GrantLock CLI (`NagaYu/grantlock`, commit
-`2194ab7`, release `v0.3.0`), which is v1
-(`f454046`) plus four recorded changes. E-1 to E-3 came with v0.2.0: the GitHub Actions `permissions:` key table was
+`7f52a27`, release `v0.3.1`), which is v1
+(`f454046`) plus five recorded changes. E-1 to E-3 came with v0.2.0: the GitHub Actions `permissions:` key table was
 updated to the 17 keys documented on 2026-12-05 (`surfaces@2026-12`, see SURFACES.md); the version became 0.2.0; and
 the `$id` of the five output schemas changed so that the bundled jsonschema 4.17.3 resolves them locally. E-4 is
-release 0.3.0: eight changes to detection rules and the version 0.3.0. `vendor/MANIFEST.json` lists all four.
+release 0.3.0: eight changes to detection rules and the version 0.3.0. E-5 is release 0.3.1: how the detector handles
+malformed or hostile input (exit 3 for an internal error, values of the wrong type read as absent, refused lock and
+policy links, refused backtracking patterns, encoded SARIF and evidence locations) and the version 0.3.1; no
+detection rule changed, and on the disclosed corpora and the sealed holdouts its outputs are the same as 0.3.0's
+apart from the version. `vendor/MANIFEST.json` lists all five. The record below applies to 0.3.1 as to 0.3.0.
 
 - **The formal GATE 2 result is still FAIL.** On sealed holdout v2 (written by a second independent author) recall
   was within the bar (G2 7/8, G3 7/8, G7 8/8; mean 91.7%), but **5 of 16 clean cases produced false positives**
@@ -292,7 +351,7 @@ What this means for you: the free `check` gate is the same gate as the CLI. It f
 and the false-positive record above applies to it.
 
 Full records: `reports/phase2.md`, `reports/phase2-fix.md`, `reports/phase2-fix2.md` and the README's "Changes in
-v0.3.0" in `NagaYu/grantlock`. Holdout corpora are not published.
+v0.3.0" and "Changes in v0.3.1" in `NagaYu/grantlock`. Holdout corpora are not published.
 
 ## How the Action runs
 
@@ -302,7 +361,11 @@ v0.3.0" in `NagaYu/grantlock`. Holdout corpora are not published.
   mismatch exits 2 and the detector is not started.
 - The detector runs in separate processes with an empty temporary working directory, the checkout given as an
   absolute `--repo`, and the bundle first on its import path; your files are never on the import path. It reads
-  `grantlock.json` and `grantlock.policy.json` from the repository root, as the CLI does.
+  `grantlock.json` and `grantlock.policy.json` from the repository root, as the CLI does. Each detector command has
+  10 minutes; one that takes longer is stopped and the run exits 2.
+- Text from your repository (file names, identity names, messages) appears in the job summary as code, so Markdown
+  links, images and @-mentions in it are not rendered. The copy of the summary in the job log is written with
+  workflow commands stopped, so no line of it is read as a command.
 - Use `on: pull_request`. Do not run this Action under `pull_request_target`: that event runs with your
   repository's secrets and a write token, checking out a fork's code there is unsafe, and the Action needs neither.
 

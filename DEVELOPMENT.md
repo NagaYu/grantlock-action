@@ -53,7 +53,7 @@ python3 -I -B action/tools/verify_source.py
 Rebuilding `vendor/` into a scratch directory and comparing it with the committed bundle (must be byte-identical):
 
 ```bash
-python3 -I -B action/tools/build_vendor.py --commit 35e0a5e045ddf83ba457782919b66af249f52654 --pyyaml-site <site-packages with PyYAML 6.0.3> --wheels action/tools/wheels --out <scratch>/vendor
+python3 -I -B action/tools/build_vendor.py --commit 062e2dd14539edd2dd0fbe91a9c2ee58fe116326 --pyyaml-site <site-packages with PyYAML 6.0.3> --wheels action/tools/wheels --out <scratch>/vendor
 ```
 
 ```bash
@@ -250,11 +250,11 @@ The Action's verdict must stay byte-identical to the public command line (I-1), 
   commit and its tag, then rerun `build_vendor.py --commit`. The build refuses unless, in the public clone, the tag
   names the commit and the commit's `grantlock/` is `pins.SOURCE_GRANTLOCK_TREE`; `verify_source.py` check 5 then
   compares MANIFEST's commit and tag with `pins.PUBLIC_RELEASE`. First done in T-13 (tag `v0.2.0`); then for 0.3.0
-  (tag `v0.3.0`).
+  (tag `v0.3.0`) and 0.3.1 (tag `v0.3.1`).
 - The exceptions in `pins.EXCEPTIONS` apply in order: each one's before blobs are the blobs the baseline and the
-  earlier exceptions leave, so a file may be in several exceptions (E-4 changes files E-1 and E-2 changed).
+  earlier exceptions leave, so a file may be in several exceptions (E-4 changes files E-1 and E-2 changed; E-5 changes files E-4 changed).
 - Whether `__version__` (`grantlock/__init__.py`) changes with an exception is the owner's decision per change; E-2
-  (D-060) took it to 0.2.0, and E-4 (D-076) raised it to 0.3.0. The verdict JSON carries it (`generator.version`), so a change shows in every output.
+  (D-060) took it to 0.2.0, E-4 (D-076) to 0.3.0, and E-5 (D-080) raised it to 0.3.1. The verdict JSON carries it (`generator.version`), so a change shows in every output.
 - The Action's version and tag: releases are tagged `v1`, the major-version tag that users write in `uses:`
   (`NagaYu/grantlock-action@v1`). A compatible release moves `v1` to the new commit; a change that needs users to
   change their workflow gets `v2`. Moving or adding a tag is an Action repository push (owner approval).

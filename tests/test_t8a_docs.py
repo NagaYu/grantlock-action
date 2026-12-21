@@ -302,9 +302,10 @@ GATE2_REQUIRED = (
 )
 GATE2_DISCLOSURE = (
     "Disclosure: GrantLock failed its sealed GATE 2 (holdout v2: 5 of 16 clean cases had false positives against a 5% "
-    "limit; recall was within the bar), and GATE 2 stays failed. The detector in this version (0.3.0) then failed one "
-    "new sealed corpus (holdout v3: inline-secret recall 7/10) and passed the next (holdout v4), with one case to "
-    "spare in two classes; neither corpus was written by an independent author.")
+    "limit; recall was within the bar), and GATE 2 stays failed. The detection rules in this version (detector 0.3.1, "
+    "the same rules as 0.3.0) then failed one new sealed corpus (holdout v3: inline-secret recall 7/10) and passed "
+    "the next (holdout v4), with one case to spare in two classes; neither corpus was written by an independent "
+    "author.")
 NUMBER = r"\b\d+/\d+\b|\d+(?:\.\d+)?%"
 
 
@@ -352,7 +353,7 @@ def check_gate2(readme):
     for n in set(re.findall(NUMBER, fsec)) - published:
         problems.append("README.md: number %r in the accuracy record is not a published one" % n)
     mf = manifest()
-    if [e["id"] for e in mf["exceptions"]] != ["E-1", "E-2", "E-3", "E-4"] or "plus four recorded changes" not in body:
+    if [e["id"] for e in mf["exceptions"]] != ["E-1", "E-2", "E-3", "E-4", "E-5"] or "plus five recorded changes" not in body:
         problems.append("README.md: the number of changes to v1 does not match vendor/MANIFEST.json")
     rel = mf.get("public_release") or {}
     if "commit `%s`, release `%s`" % ((rel.get("commit") or "")[:7], rel.get("tag")) not in fsec:
@@ -498,12 +499,16 @@ def check_readme_vs_implementation(readme):
     got = set()
     for v in codes.values():
         got |= {int(x) for x in re.findall(r"\b\d+\b", v)}
-    if got != want or len(codes) != 8:
+    # Action fix: 9 rows (the detector error, A-1) and 4 differences (policy-severity, A-5)
+    if got != want or len(codes) != 9 or not any(k.startswith("The detector could not judge the tree") and
+                                                 "never covered by `on-error`" in v for k, v in codes.items()):
         problems.append("README.md: exit-code table %r" % codes)
     cli = table(ex, "", "`grantlock check` (CLI)", "The Action") or []
     if [r[0] for r in cli] != ["No `grantlock.json`", "A critical finding under `exclude-paths`",
-                               "A `surfaces-update` G2"]:
+                               "A `surfaces-update` G2", "A critical finding that `grantlock.policy.json` lowers"]:
         problems.append("README.md: the CLI / Action difference table (§7.3) is not complete")
+    if "### What a pull request can change" not in ex or "`require-lock: true`" not in flat(ex):
+        problems.append("README.md: what a pull request can change (Action audit A-3, A-5) is not explained")
     if '`exclude-paths: ""` and `surfaces-update-g2: fail`' not in flat(ex):
         problems.append("README.md: how to get the CLI's exit code is missing")
     # first run, G4, what is not read, values, network
@@ -576,7 +581,7 @@ def check_third_party(text):
             problems.append("THIRD_PARTY.md: %s wheel hash != MANIFEST" % tp["name"])
     if set(by_name) != {tp["name"] for tp in mf["third_party"]}:
         problems.append("THIRD_PARTY.md: bundled list %r != MANIFEST" % sorted(by_name))
-    if "version 0.3.0" not in text or detector_constants()["VERSION"] != "0.3.0":
+    if "version 0.3.1" not in text or detector_constants()["VERSION"] != "0.3.1":
         problems.append("THIRD_PARTY.md: detector version")
     return problems
 
@@ -753,8 +758,8 @@ class TestMutations(unittest.TestCase):
             "known gap removed": lambda t: sub(t, "- Known gap found by v4:", "- Found by v4:"),
             "new number": lambda t: sub(t, "G1 9/10; G7 9/10;", "G1 9/10; G7 9/10; clean 2/17;"),
             "placeholder back": lambda t: sub(t, "G1 9/10; G7 9/10;", "`[PHASE 2: results]`;"),
-            "one change": lambda t: sub(t, "plus four recorded changes", "plus one change"),
-            "other release": lambda t: sub(t, "release `v0.3.0`), which is v1", "release `v0.2.0`), which is v1"),
+            "one change": lambda t: sub(t, "plus five recorded changes", "plus one change"),
+            "other release": lambda t: sub(t, "release `v0.3.1`), which is v1", "release `v0.3.0`), which is v1"),
             "§9.2 paragraph": lambda t: sub(t, "Disclosure: GrantLock failed", "GrantLock failed"),
             "v3 left out of the disclosure": lambda t: sub(t, "failed one new\nsealed corpus (holdout v3: inline-secret "
                                                               "recall 7/10) and passed", "passed"),
@@ -788,9 +793,12 @@ class TestMutations(unittest.TestCase):
             "paid input forgotten": lambda t: sub(t, "`retired-repos`, ", ""),
             "output dropped": lambda t: re.sub(r"(?m)^\| `evidence-dir` .*\n", "", t),
             "mode dropped": lambda t: re.sub(r"(?m)^\| `scan` \| The inventory .*\n", "", t),
-            "exit code": lambda t: sub(t, "| `mode: check` or `evidence` with no `grantlock.json` (first run) | 0 |",
-                                       "| `mode: check` or `evidence` with no `grantlock.json` (first run) | 3 |"),
+            "exit code": lambda t: sub(t, "| `mode: check` or `evidence` with no `grantlock.json` (first run) | 0 (",
+                                       "| `mode: check` or `evidence` with no `grantlock.json` (first run) | 3 ("),
+            "detector error row": lambda t: re.sub(r"(?m)^\| The detector could not judge the tree.*\n", "", t),
             "CLI difference": lambda t: re.sub(r"(?m)^\| A `surfaces-update` G2 .*\n", "", t),
+            "policy difference": lambda t: re.sub(r"(?m)^\| A critical finding that `grantlock.policy.json` .*\n", "", t),
+            "pull request section": lambda t: sub(t, "### What a pull request can change", "### Changes"),
             "default line": lambda t: sub(t, "            **/testdata/**\n", "", 1),
             "own paths": lambda t: sub(t, "            bench/**\n            holdout*/**\n", ""),
             "skip dir": lambda t: sub(t, "`.next` and `.terraform`", "`.next`"),

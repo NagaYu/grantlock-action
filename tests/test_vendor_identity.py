@@ -35,9 +35,11 @@ import pins  # noqa: E402
 import verify_source  # noqa: E402
 from wrapper import vendor_check  # noqa: E402
 
-EXC_PATHS = ["grantlock/__init__.py", "grantlock/model.py", "grantlock/parsers/common.py", "grantlock/parsers/compose.py",
-             "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py", "grantlock/parsers/mcp.py",
-             "grantlock/parsers/terraform.py", "grantlock/schemas.py"]   # E-1 to E-4 (E-4: 0.3.0, D-076)
+EXC_PATHS = ["grantlock/__init__.py", "grantlock/check.py", "grantlock/cli.py", "grantlock/evidence.py",
+             "grantlock/inventory.py", "grantlock/lockfile.py", "grantlock/model.py", "grantlock/parsers/common.py",
+             "grantlock/parsers/compose.py", "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py",
+             "grantlock/parsers/mcp.py", "grantlock/parsers/terraform.py", "grantlock/policy.py", "grantlock/sarif.py",
+             "grantlock/schemas.py"]   # E-1 to E-5 (E-4: 0.3.0, D-076; E-5: 0.3.1, D-080)
 
 
 def _git_ok():
@@ -142,8 +144,11 @@ class TestLayout(unittest.TestCase):
         self.assertEqual(set(inputs), {
             "mode", "licence-key", "sarif", "exclude-paths", "g4-annotations", "surfaces-update-g2", "fail-on",
             "on-error", "on-licence-loss", "previous-lock", "repos", "repos-file", "max-repos", "org-baseline",
-            "org-policy", "org-secrets-file", "retired-repos", "previous-report", "analyzed-at"})
+            "org-policy", "org-secrets-file", "retired-repos", "previous-report", "analyzed-at",
+            "require-lock", "policy-severity"})   # Action fix: A-3, A-5
         defaults = {k: v.get("default") for k, v in inputs.items()}
+        self.assertEqual(defaults["require-lock"], "false")
+        self.assertEqual(defaults["policy-severity"], "floor")
         self.assertEqual(defaults["mode"], "check")
         self.assertEqual(defaults["sarif"], "true")
         self.assertEqual(defaults["g4-annotations"], "aggregate")
@@ -201,7 +206,12 @@ class TestVendorContents(unittest.TestCase):
             ("E-3", ["grantlock/schemas.py"]),
             ("E-4", ["grantlock/__init__.py", "grantlock/model.py", "grantlock/parsers/common.py",
                      "grantlock/parsers/compose.py", "grantlock/parsers/gha.py", "grantlock/parsers/k8s.py",
-                     "grantlock/parsers/mcp.py", "grantlock/parsers/terraform.py"])])
+                     "grantlock/parsers/mcp.py", "grantlock/parsers/terraform.py"]),
+            ("E-5", ["grantlock/__init__.py", "grantlock/check.py", "grantlock/cli.py", "grantlock/evidence.py",
+                     "grantlock/inventory.py", "grantlock/lockfile.py", "grantlock/model.py",
+                     "grantlock/parsers/common.py", "grantlock/parsers/compose.py", "grantlock/parsers/gha.py",
+                     "grantlock/parsers/k8s.py", "grantlock/parsers/mcp.py", "grantlock/parsers/terraform.py",
+                     "grantlock/policy.py", "grantlock/sarif.py"])])
         rel = m["public_release"]
         self.assertEqual((rel["commit"], rel["tag"], rel["grantlock_tree"], rel["state"]),
                          (pins.PUBLIC_RELEASE["commit"], pins.PUBLIC_RELEASE["tag"], pins.SOURCE_GRANTLOCK_TREE,
@@ -417,10 +427,11 @@ class TestCheck2(VendorCopy):
         self.assertTrue(any(e.startswith("E-3: vendored blob of grantlock/schemas.py") for e in errors), errors)
 
     def test_one_byte_in_other_file_fails(self):
-        _flip_byte(self.path("grantlock/inventory.py"))
-        _rewrite_manifest_entry(self.vendor, "grantlock/inventory.py")
+        # a file outside every exception (inventory.py was one until E-5 changed it, D-080)
+        _flip_byte(self.path("grantlock/diff.py"))
+        _rewrite_manifest_entry(self.vendor, "grantlock/diff.py")
         self.assertIn("files differing from the baseline: %s (expected exactly %s)"
-                      % (sorted(EXC_PATHS + ["grantlock/inventory.py"]), EXC_PATHS), self.verify())
+                      % (sorted(EXC_PATHS + ["grantlock/diff.py"]), EXC_PATHS), self.verify())
 
     def test_exception_reverted_to_baseline_fails(self):
         e3 = pins.EXCEPTIONS[2]
@@ -502,7 +513,7 @@ class TestVendoredRuntime(unittest.TestCase):
         for line in lines[:5]:
             name, where = line.split(" ", 1)
             self.assertEqual(where, os.path.join(VENDOR, name), line)
-        self.assertEqual(lines[5], "libyaml False version 0.3.0")
+        self.assertEqual(lines[5], "libyaml False version 0.3.1")
         self.assertEqual(lines[6], "absent ['referencing', 'rpds', '_yaml', 'pvectorc']")
 
     def test_nested_refs_validate_under_4_17_3(self):

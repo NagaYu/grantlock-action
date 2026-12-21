@@ -1,6 +1,6 @@
 """T-2 tests (BUSINESS-PHASE1-DESIGN.md §2.1, §2.3, §3.3, §7.1, §7.3, §10; I-1, I-3): the launcher, the vendor check
 wiring, the four free modes, the exit-code table, the first-run defaults, and byte identity of the verdict JSON with
-the public CLI (the exception commit; since 0.3.0, D-076, 35e0a5e) run directly.
+the public CLI (the exception commit; since 0.3.1, D-080, 062e2dd; 0.3.0 was 35e0a5e) run directly.
 
   python3 -B -m pytest action/tests -p no:cacheprovider        (from the development repository's root)
 
@@ -30,9 +30,9 @@ TESTS = os.path.dirname(os.path.abspath(__file__))
 ACTION = os.path.abspath(os.environ.get("GRANTLOCK_ACTION_DIR") or os.path.dirname(TESTS))
 DEV_REPO = os.path.dirname(os.path.dirname(TESTS))
 VENDOR = os.path.join(ACTION, "vendor")
-EXCEPTION_COMMIT = "35e0a5e045ddf83ba457782919b66af249f52654"   # 0.3.0 (D-076); v0.2.0 was c492649
+EXCEPTION_COMMIT = "062e2dd14539edd2dd0fbe91a9c2ee58fe116326"   # 0.3.1 (D-080); 0.3.0 was 35e0a5e, v0.2.0 c492649
 BASELINE_TREE = "058b1bafec598115f14059b582d96d02ed83d64b"
-SOURCE_TREE = "bc49101996b492dc3865c2a535c0918c9ae735d5"   # v0.2.0 was aa805d3d
+SOURCE_TREE = "fabfd77b9290b9c8827754f460c2a1fb5d94e49f"   # 0.3.0 was bc491019, v0.2.0 aa805d3d
 PY = shutil.which("python3.12") or sys.executable
 sys.path.insert(0, ACTION)
 from wrapper import __main__ as wmain  # noqa: E402
@@ -558,7 +558,8 @@ class TestModes(unittest.TestCase):
         self.assertEqual(r.outputs["findings-path"], "")
         self.assertIn(README_LINE, r.summary)
         self.assertIn("Commit it as `grantlock.json`", r.summary)
-        self.assertTrue(any("first run" in a for a in r.annotations("notice")))
+        # Action fix (A-3): a warning, which also says that a removed lock looks the same
+        self.assertTrue(any("first run" in a and "require-lock: true" in a for a in r.annotations("warning")))
         self.assertEqual(snapshot(T["nolock"]), before, "the working tree was written")
 
     def test_scan(self):
@@ -669,9 +670,14 @@ class TestExitCodes(unittest.TestCase):
         def usage(vendor, args, **kw):
             return {"code": 2, "stdout": b"", "stderr": "usage: grantlock\ngrantlock: error: bad",
                     "message": "grantlock: error: bad"}
-        # mismatch also without SARIF: there the JSON / exit-code cross-check is the only one that sees it
-        for runner, extra in ((crash, {}), (raises, {}), (bad_json, {}), (mismatch, {}),
-                              (mismatch, {"sarif": "false"}), (usage, {})):
+
+        def not_started(vendor, args, **kw):
+            return {"code": None, "stdout": b"", "stderr": "", "message": "detector could not be started (OSError)"}
+        # mismatch also without SARIF: there the JSON / exit-code cross-check is the only one that sees it.
+        # Action fix (A-1): `crash` (a detector that exited 1 with a traceback and no verdict) is no longer an internal
+        # error of the wrapper; it is a detector error (test_detector_error_not_covered_by_on_error)
+        for runner, extra in ((raises, {}), (bad_json, {}), (mismatch, {}),
+                              (mismatch, {"sarif": "false"}), (usage, {}), (not_started, {})):
             what = (runner.__name__, extra)
             code, out = run_inproc(T["critical"], dict(extra), runner=runner)
             self.assertEqual(code, 0, what)
@@ -679,6 +685,10 @@ class TestExitCodes(unittest.TestCase):
             code, out = run_inproc(T["critical"], dict(extra, **{"on-error": "fail"}), runner=runner)
             self.assertEqual(code, 2, what)
             self.assertIn("::error title=GrantLock::internal error", out, what)
+        for on_error in ("warn", "fail"):
+            code, out = run_inproc(T["critical"], {"on-error": on_error}, runner=crash)
+            self.assertEqual(code, 2, on_error)
+            self.assertIn("::error title=GrantLock detector::grantlock scan exited 1", out)
 
     def test_detector_input_error_not_covered_by_on_error(self):
         code, _ = run_inproc(T["badpolicy"], {"on-error": "warn"})

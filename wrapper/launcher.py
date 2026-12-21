@@ -21,6 +21,13 @@ Every detector command runs in its own process, started as
     UTF-8 mode (-X utf8, not affected by -E) makes stdout UTF-8, and LAUNCHER sets its newline to LF before the
     detector is imported. The detector prints the same text; its stdout bytes are now the same on every runner.
 
+  * an exception the detector does not catch (Action audit A-1): LAUNCHER sets sys.excepthook, after the vendor
+    directory is on sys.path, to print the traceback and end the process with CRASH_EXIT (70). Python's own exit code
+    for an uncaught exception is 1, which `grantlock check` also uses for "a critical finding"; 70 cannot be confused
+    with any exit code of the detector (0, 1, 2, and 3 from a later detector version).
+  * a time limit (`timeout`, DETECTOR_TIMEOUT seconds in wrapper/__main__.py, A-10): the process is killed and the
+    result says `timed_out`.
+
 The detector gets nothing but its own arguments: no mode, no licence state, no clock (I-4). Environment variables of
 this Action (GL_*) are removed from the child's environment.
 
@@ -36,9 +43,14 @@ import sys
 import tempfile
 
 # One line, no double quotes and no backslashes (command-line quoting on every runner). Imports only `sys` before
-# sys.path[0] is replaced. stdout's newline is fixed to LF (chr(10)) before the detector is imported (T-12).
+# sys.path[0] is replaced. stdout's newline is fixed to LF (chr(10)) before the detector is imported (T-12). An
+# uncaught exception ends the process with CRASH_EXIT after its traceback (A-1); `os` and `traceback` are standard
+# modules (vendor/ holds neither name; vendor_check rejects any file MANIFEST does not list).
+CRASH_EXIT = 70
 LAUNCHER = ("import sys; v = sys.argv.pop(1); sys.path[0] = v; sys.stdout.reconfigure(newline=chr(10)); "
-            "from grantlock.cli import main; sys.exit(main(sys.argv[1:]))")
+            "import os, traceback; sys.excepthook = lambda t, e, b: (traceback.print_exception(t, e, b), "
+            "sys.stderr.flush(), os._exit(%d)); "
+            "from grantlock.cli import main; sys.exit(main(sys.argv[1:]))" % CRASH_EXIT)
 ENV_PREFIX = "GL_"
 
 
@@ -50,11 +62,11 @@ def command(python, vendor_dir, args):
     return [python, "-E", "-s", "-B", "-X", "utf8", "-c", LAUNCHER, os.path.abspath(vendor_dir)] + list(args)
 
 
-def run(vendor_dir, args, python=None, environ=None, temp_parent=None):
-    """Run one detector command. Returns {"code", "stdout" (bytes), "stderr" (str), "message", "cwd"}.
+def run(vendor_dir, args, python=None, environ=None, temp_parent=None, timeout=None):
+    """Run one detector command. Returns {"code", "stdout" (bytes), "stderr" (str), "message", "cwd", "timed_out"}.
 
-    code is None when the process could not be started. message is the detector's own one-line error (its
-    `error: ...` line on stderr), or the last stderr line, or "".
+    code is None when the process could not be started or was killed at `timeout` seconds (then timed_out is True).
+    message is the detector's own one-line error (its `error: ...` line on stderr), or the last stderr line, or "".
     """
     cwd = tempfile.mkdtemp(prefix="grantlock-cwd-", dir=temp_parent)
     try:
@@ -63,13 +75,18 @@ def run(vendor_dir, args, python=None, environ=None, temp_parent=None):
         try:
             p = subprocess.run(command(python or sys.executable, vendor_dir, args), cwd=cwd,
                                env=child_env(environ if environ is not None else os.environ),
-                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               timeout=timeout)
+        except subprocess.TimeoutExpired:   # subprocess.run has killed the process
+            return {"code": None, "stdout": b"", "stderr": "", "cwd": cwd, "timed_out": True,
+                    "message": "no result within %s seconds" % timeout}
         except OSError as e:
-            return {"code": None, "stdout": b"", "stderr": "", "cwd": cwd,
+            return {"code": None, "stdout": b"", "stderr": "", "cwd": cwd, "timed_out": False,
                     "message": "detector could not be started (%s)" % type(e).__name__}
     finally:
         shutil.rmtree(cwd, ignore_errors=True)
     err = p.stderr.decode("utf-8", "replace")
     lines = [l for l in err.strip().splitlines() if l.strip()]
     msg = next((l for l in lines if l.startswith("error: ")), lines[-1] if lines else "")
-    return {"code": p.returncode, "stdout": p.stdout, "stderr": err, "message": msg[:300], "cwd": cwd}
+    return {"code": p.returncode, "stdout": p.stdout, "stderr": err, "message": msg[:300], "cwd": cwd,
+            "timed_out": False}
